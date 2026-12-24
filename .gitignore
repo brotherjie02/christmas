@@ -1,0 +1,27 @@
+# Opt in new public files explicitly. Local previews, credentials and drafts stay out.
+/*
+!/.gitignore
+!/.nojekyll
+!/index.html
+!/package.json
+!/package-lock.json
+!/oiia.mp3
+!/apple.js
+!/boulder.js
+!/branchSnow.js
+!/cat.js
+!/clearing.js
+!/footsteps.js
+!/forest.js
+!/pairPhysics.js
+!/presents.js
+!/projection.js
+!/snow.js
+!/tami.js
+!/tracks.js
+!/tree.js
+!/wind.js
+!/vendor/
+/vendor/*
+!/vendor/three.module.js
+!/vendor/three.LICENSE.txt

@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Tree Tales</title>
+<style>
+*{box-sizing:border-box}body{height:100dvh;margin:0;background:radial-gradient(ellipse at 50% 70%,#101d39,#060c21 55%,#030716);color:#fff9df;font:14px monospace;overflow:hidden;user-select:none}
+main,main canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+header,footer{position:absolute;left:4%;right:4%;display:flex;align-items:center;gap:12px;pointer-events:none}header{top:max(24px,env(safe-area-inset-top));font:26px Georgia;letter-spacing:-1px}header svg{color:#bdff87;width:32px}
+button{cursor:pointer;color:inherit;background:none;border:none;font:inherit;pointer-events:auto}
+#book,#close{margin-left:auto;border:1px solid #8993bd88;border-radius:40px;font:14px monospace;padding:12px 18px;display:flex;align-items:center;gap:10px;background:#080e24}#book svg{width:19px}
+footer{bottom:max(4%,env(safe-area-inset-bottom));justify-content:center;letter-spacing:.6px;font-size:13px}
+footer span{color:#bbff88}
+.gift{position:absolute;transform:translate(-50%,-50%);padding:0;min-width:44px;touch-action:none;aspect-ratio:1}
+dialog{background:#09112a;color:inherit;border:1px solid #a3afd9;border-radius:20px;width:min(420px,91vw);padding:32px;text-align:center}dialog::backdrop{background:#020517ae;backdrop-filter:blur(6px)}#close{position:absolute;right:14px;top:14px;padding:8px 12px}article canvas{width:90px}h1{font:32px Georgia}p{font:19px/1.6 Georgia;color:#e2e7ff}article button{display:block;width:100%;padding:12px;border-top:1px solid #ffffff22;color:#c8ff99}button:hover{color:#c0ff8d}
+@media(max-width:600px){header{font-size:21px;gap:6px}#book{padding:10px 13px}footer{font-size:11px;gap:6px}}
+#back{margin-left:auto;font:14px monospace;border:1px solid #ffffff55;border-radius:30px;padding:11px 15px}
+#book{margin-left:0}
+.outside #book,.outside .gift,.outside #back{display:none}
+.outside main,.outside canvas{cursor:crosshair}
+header svg,footer span{color:#ffda61}
+footer{color:#ffefb8}footer[hidden]{display:none}
+@media(pointer:coarse){.desktop{display:none}}
+@media(max-width:450px){#back{font-size:12px;padding:10px}}
+#snow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+main::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#010603dd,transparent 14%,transparent 83%,#010603e8),radial-gradient(ellipse,#01050200 43%,#01050277)}
+main::after{mask-image:linear-gradient(to right,#000 15%,#0005 45%,#0005 55%,#000 85%)}
+header,footer{text-shadow:0 2px 4px black}
+</style>
+<main><canvas></canvas></main><canvas id="snow" aria-hidden="true"></canvas>
+<header><svg viewBox="0 0 32 32" stroke="currentColor" stroke-width="2"><path d="M16 0v32M0 16h32M5 5l22 22M5 27L27 5M12 4l4 4 4-4M12 28l4-4 4 4M4 12l4 4-4 4M28 12l-4 4 4 4"/></svg>Tree Tales<button id="back">← Cat</button><button id="book" aria-label="Story collection"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></svg><span></span></button></header>
+<footer>↔ Drag to rotate <span>✦</span> Tap to read</footer>
+<dialog><button id="close" aria-label="Close">✕</button><article></article></dialog>
+<script type=module src="snow.js"></script><script type=module src="tree.js"></script></html>
