@@ -1,5 +1,6 @@
+import {ball,pushBall,drawBall} from './snowball.js?v=7'
 import {stepTracks} from './tracks.js'
-import {start,slope,constrain,forest} from './forest.js'
+import {start,slope,constrain,forest,hasSnowTrail} from './forest.js?v=7'
 import {snowCat,snowView} from './snow.js'
 import {renderCat} from './cat.js'
 const layer=document.createElement('canvas'), ink=layer.getContext('2d')
@@ -61,11 +62,15 @@ function spin(){
  voice.currentTime=0
  voice.play().catch(()=>{}) // Keep animating if the browser blocks sound.
 }
-let dirty
+let dirty,ballRect
 function cat(t,moving,turn=0){
  Object.assign(snowCat,{active,x,y,unit:unit()/z,spin:turn>0,
   vx:moving?Math.cos(face)*260:0,vy:moving?Math.sin(face)*260:0})
  if(dirty)ink.clearRect(...dirty)
+ if(ballRect)ink.clearRect(...ballRect)
+ ballRect=null
+ const behind=ball.y<0&&Math.abs(ball.x)<260
+ if(!behind&&ball.y<=y)ballRect=drawBall(ink,view,z)
  const r=unit()*12
  dirty=[catX()-r,catY()-r*1.75,2*r,2.25*r]
  if(target)dirty=[0,0,w,h]
@@ -84,9 +89,11 @@ function cat(t,moving,turn=0){
   ink.fill(treeMask)
   ink.restore()
  }
+ if(!behind&&ball.y>y)ballRect=drawBall(ink,view,z)
 }
 export function drawFoliage(c,dt){
  forest(c,w,h,view.x,view.y,z,dt)
+ if(ball.y<0&&Math.abs(ball.x)<260)drawBall(c,view,z)
 }
 export function landscape(width,height,scale,d,draw){
  w=width;h=height;baseScale=scale;redraw=draw
@@ -99,6 +106,12 @@ export function landscape(width,height,scale,d,draw){
 }
 function tick(t){
  const dt=Math.max(0,Math.min(.075,(t-last)/1000));last=t
+ // Weather is paused in reduced motion, but tracks still fill in.
+ if(reduced.matches&&t-lastFade>200&&(hasSnowTrail()||lastFade<lastPrint+12000)){
+  redraw()
+  lastFade=t
+ }
+ if(!active||spinStart!==null)pushBall(dt)
  if(transition){
   const shot=transition
   const progress=reduced.matches?1:Math.min(1,Math.max(0,(t-shot.begin)/shot.duration))
@@ -165,6 +178,7 @@ function tick(t){
    return
   }
  }
+ pushBall(dt,x,y)
  const travel=Math.hypot(x-oldX,y-oldY)
  if(travel>.01){
   face=Math.atan2(y-oldY,x-oldX)
@@ -178,11 +192,8 @@ function tick(t){
   camX+=(x-camX)*easing;camY+=(y-camY)*easing
   camera()
  }
- // Reduced motion pauses weather redraws, but existing prints still age.
- if(reduced.matches && (lag>.01 || (lastFade<lastPrint+12000 && t-lastFade>200))){
-  redraw()
-  lastFade=t
- }
+
+ if(reduced.matches&&lag>.01)redraw()
  cat(t,travel>.01)
  frame=requestAnimationFrame(tick)
 }

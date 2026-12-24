@@ -4,6 +4,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>
+if(location.protocol==='file:') location.replace('http://localhost:8080/')
+</script>
 <style>
 html,body{background-color:#010603;color-scheme:dark;overscroll-behavior:none}
 *{box-sizing:border-box}body{height:100dvh;margin:0;color:#fff9df;font:14px monospace;overflow:hidden;user-select:none}
@@ -29,8 +32,9 @@ main::after{content:"";position:absolute;inset:0;pointer-events:none;background:
 main::after{mask-image:linear-gradient(to right,#000 15%,#0005 45%,#0005 55%,#000 85%)}
 header,footer{text-shadow:0 2px 4px black;left:max(4%,env(safe-area-inset-left));right:max(4%,env(safe-area-inset-right))}
 </style>
+<link rel="stylesheet" href="./terminalNote.css">
 <main><canvas></canvas></main><canvas id="snow" aria-hidden="true"></canvas>
 <header><svg viewBox="0 0 32 32" stroke="currentColor" stroke-width="2"><path d="M16 0v32M0 16h32M5 5l22 22M5 27L27 5M12 4l4 4 4-4M12 28l4-4 4 4M4 12l4 4-4 4M28 12l-4 4 4 4"/></svg>Tree Tales<button id="back">← Cat</button><button id="book" aria-label="Story collection"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></svg><span></span></button></header>
 <footer>↔ Drag to rotate <span>✦</span> Tap to read</footer>
 <dialog><button id="close" aria-label="Close">✕</button><article></article></dialog>
-<script type=module src="snow.js"></script><script type=module src="tree.js"></script></html>
+<script type=module src="snow.js"></script><script type=module src="tree.js?v=11"></script></html>

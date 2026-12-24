@@ -1,4 +1,5 @@
-import {newPair,advancePair} from './pairPhysics.js'
+import {keepsakes} from './keepsakes.js'
+import {newPair,newKeepsakes,advancePair} from './pairPhysics.js?v=4'
 import {boulder} from './boulder.js'
 import {tami} from './tami.js'
 import {redApple} from './apple.js'
@@ -70,7 +71,8 @@ function cherryPair(){
 
 const ornaments=[
  {create:redApple,tie:34},
- {create:cherryPair,ties:[24,27],portrait:[.07,0,0]}
+ {create:cherryPair,physics:newPair,portrait:[.07,0,0]},
+ {create:keepsakes,physics:newKeepsakes,portrait:[.19,0,0],frame:78}
 ]
 const boxes=palette.map((color,i)=>{
  const anchor=new T.Group()
@@ -82,18 +84,18 @@ const boxes=palette.map((color,i)=>{
  const box=ornament?ornament.create():wrappedGift(color)
  box.position.y=-drop
  anchor.add(new T.Mesh(knot,stringMaterial),box)
- const ties=ornament?.ties??[ornament?.tie??17]
- const cords=ties.map((height,index)=>{
+ const pair=ornament?.physics?.(box)??null
+ const ties=pair?[pair.left.height,pair.right.height]:[ornament?.tie??17]
+ const cords=ties.map(height=>{
   const cord=new T.Mesh(cordGeometry,stringMaterial)
   const outline=new T.Mesh(cordGeometry,outlineMaterial)
   anchor.add(outline,cord)
   const tip=new T.Vector3(0,height,0)
-  if(ornament?.ties)tip.applyQuaternion(box.children[index].quaternion).add(box.children[index].position)
   return {tip,cord,outline}
  })
  const materials=new Set()
  anchor.traverse(child=>{if(child.isMesh)materials.add(child.material)})
- return {anchor,box,cords,materials,drop,pair:ornament?.ties?newPair():null,tilt:new T.Vector2(),velocity:new T.Vector2(),pivotSpeed:new T.Vector2()}
+ return {anchor,box,cords,materials,drop,pair,tilt:new T.Vector2(),velocity:new T.Vector2(),pivotSpeed:new T.Vector2()}
 })
 
 export function resizePresents(w,h,d){
@@ -134,7 +136,6 @@ function animatePair(item,force,dt){
  const {anchor,box,pair}=item
  const {x,z}=anchor.position
  const yaw=.47*Math.atan2(x,z)
- box.position.set(0,0,0)
  box.rotation.y=yaw
  const speed=omega*(z*Math.cos(yaw)+x*Math.sin(yaw))
  if(dt>0)advancePair(pair,dt,.28*force*Math.cos(yaw),speed)
@@ -178,14 +179,17 @@ export function drawPresents(angle,hooks,buttons,w,h,s,cx,cy,offscreen=false){
   anchor.position.copy(hook.position)
   const force=wind(hook.position.x*.58,(-hook.position.y-360)*.58,.2)
   const button=buttons[i]
+  const scale=button.matches(':hover,:focus-visible')?1.12:1
+  box.scale.setScalar(scale)
   if(item.pair){
    animatePair(item,force,dt)
    center.addVectors(box.children[0].position,box.children[1].position).multiplyScalar(.5)
+   // Enlarge around the pair's midpoint so the hover target stays put.
+   box.position.copy(center).applyQuaternion(box.quaternion).multiplyScalar(1-scale)
    box.localToWorld(center)
   }else{
    if(dt>0)swing(item,force,dt,i)
    box.rotation.y=angle+Math.atan2(hook.point.x,hook.point.z)+(ornaments[i]?.yaw??(i%2?-.13:.1))
-   box.scale.setScalar(button.matches(':hover,:focus-visible')?1.12:1)
    box.getWorldPosition(center)
   }
   alignCords(item)
@@ -207,8 +211,8 @@ export function drawPresents(angle,hooks,buttons,w,h,s,cx,cy,offscreen=false){
   if(item.pair){
    const a=item.box.children[0].getWorldPosition(end).project(camera)
    const dx=Math.abs(a.x-center.x)*w,dy=Math.abs(a.y-center.y)*h
-   button.style.width=dx+Math.max(42,67*s)+'px'
-   button.style.height=dy+Math.max(42,62*s)+'px'
+   button.style.width=dx+Math.max(44,(i===2?88:67)*s*scale)+'px'
+   button.style.height=dy+Math.max(44,(i===2?85:62)*s*scale)+'px'
   }else button.style.width=70*s+'px' 
  })
  renderer.render(scene,camera)
@@ -219,7 +223,7 @@ export function portrait(i){
  const model=boxes[i].box.clone()
  if(boxes[i].pair){
   // Keep the book portrait centered regardless of the instant it was opened.
-  model.children[0].position.set(-32,5,0)
+  model.children[0].position.set(i===2?-45:-32,5,0)
   model.children[1].position.set(33,-8,0)
  }
  const opaque=new Map()
@@ -236,12 +240,12 @@ export function portrait(i){
  model.position.set(0,0,0)
  model.scale.setScalar(1)
  model.rotation.set(...(ornaments[i]?.portrait??[.4,-.56,0]))
- const frame=ornaments[i]?.ties?67:38
+ const frame=ornaments[i]?.frame??(boxes[i].pair?67:38)
  const lens = new T.OrthographicCamera(-frame,frame,frame,-frame,1,300)
  lens.position.z = 150
  const preview = document.createElement('canvas')
- if(ornaments[i]?.ties){
-  preview.style.width='150px'
+ if(boxes[i].pair){
+  preview.style.width=i===2?'188px':'150px'
   preview.style.margin='-24px 0'
  }
  preview.width = preview.height = 192

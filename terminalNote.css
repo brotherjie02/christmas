@@ -1,0 +1,75 @@
+dialog.terminal{
+ --gold:#ffce59;--paper:#24120c;
+ position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;
+ margin:0;padding:0;border:0;border-radius:0;background:transparent;
+ color:#fff3cc;font:15px ui-monospace,Menlo,Consolas,monospace;overscroll-behavior:contain;
+}
+.terminal::backdrop{background:#04040259;backdrop-filter:none}
+.terminal #close{display:none}
+.terminal article{position:absolute;width:min(428px,94vw);padding:86px 7px 7px;filter:drop-shadow(0 5px 9px #000a)}
+.terminal .pin{
+ position:absolute;top:0;left:var(--pin);transform:translateX(-50%);width:64px;height:64px;
+ background:linear-gradient(var(--gold) 0 0) left top,linear-gradient(var(--gold) 0 0) right top,linear-gradient(var(--gold) 0 0) left bottom,linear-gradient(var(--gold) 0 0) right bottom;
+ background-size:14px 14px;background-repeat:no-repeat;
+}
+.pin::before{content:'';position:absolute;inset:0;background:inherit;transform:rotate(90deg)}
+.terminal .pin,.terminal .pin::before{background-size:14px 3px}
+.terminal .pin canvas{max-height:64px;width:auto!important;margin:0!important}
+.terminal .window{
+ position:relative;background:linear-gradient(120deg,#2c1811,var(--paper) 70%);
+ border:2px solid var(--gold);box-shadow:0 0 0 3px #291607,0 0 0 5px var(--gold);
+ border-radius:5px;outline:2px solid #4e2c15;outline-offset:5px
+}
+.terminal .window::before,.terminal .window::after{
+ content:'';position:absolute;left:calc(var(--pin) - 9px);transform:translateX(-50%);bottom:100%;
+ width:32px;height:30px;background:var(--gold);clip-path:polygon(0 100%,50% 0,100% 100%)
+}
+.terminal .window::after{background:#2b170f;width:29px;height:28px;bottom:calc(100% - 4px)}
+.terminal button{color:inherit;width:auto;border:0;padding:0;min-height:42px}
+.terminal button:hover,.terminal button:focus-visible{color:var(--gold)}
+.terminal .bar,.terminal .status,.terminal .film{display:flex;align-items:center;justify-content:space-between}
+.terminal .bar{height:41px;border-bottom:2px solid var(--gold);padding:0 12px}
+.terminal .bar i{width:11px;height:11px;margin:0 39px 0 2px;background:#ff4736;box-shadow:17px 0 #ffc838,34px 0 #a8c985;border-radius:4px}
+.terminal h1{font:600 18px monospace;margin:0}
+.terminal .exit{width:50px;font-size:18px}
+.terminal .content{padding:0 16px}
+.terminal .dates{font-size:14px;color:var(--gold);margin:13px 0 8px;text-align:left}
+.terminal p{position:relative;text-align:left;margin:0 0 14px;padding-left:20px;font:500 clamp(14px,4.3vw,18px)/1.55 ui-monospace,"PingFang SC",monospace;color:inherit;word-break:keep-all}
+.terminal p::before{content:'>';position:absolute;left:0;color:var(--gold)}
+.terminal p::after{content:'';display:inline-block;background:var(--gold);width:.53em;height:1em;vertical-align:-.13em;margin-left:4px;animation:blink 1.4s steps(1) infinite}
+@keyframes blink{75%{opacity:.25}}
+@media(prefers-reduced-motion:reduce){.terminal p::after{animation:none}}
+.terminal .photo{position:relative;width:100%;height:clamp(130px,min(29dvh,58vw),255px);touch-action:pan-y;cursor:zoom-in;background:#100b08;outline:1px solid #ffce5977}
+.photo img,.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.terminal .photo span{position:absolute;bottom:5px;right:5px;background:#130c05b0;padding:2px 6px;font-size:20px}
+.terminal .film{justify-content:center;gap:8px;padding:10px 0}
+.terminal .film button{width:44px;font-size:20px;color:var(--gold)}
+.terminal .film .thumb{width:54px;height:42px;opacity:.58;padding:2px}
+.terminal .thumb[aria-pressed=true]{opacity:1;outline:2px solid var(--gold)}
+.terminal .status{border-top:1px dashed #ffce5980;font-size:13px;color:var(--gold)}
+.terminal .zoom{position:fixed;inset:0!important;width:100%;padding:0;z-index:2}
+.terminal .zoom .window{border:none;background:#100b08;height:100%;padding:max(8px,env(safe-area-inset-top)) 0 max(8px,env(safe-area-inset-bottom));display:flex;flex-direction:column}
+.zoom .content,.zoom .viewer{flex:1;display:flex;flex-direction:column;min-height:0}
+.terminal .zoom .photo{flex:1;min-height:0;outline:0;cursor:zoom-out}
+.zoom .photo img{object-fit:contain}
+.terminal .zoom :is(.pin,.dates,p,.status,.photo span,.window::before,.window::after){display:none}
+@media(max-width:360px){.terminal .content{padding:0 9px}.terminal .film{gap:4px}.terminal p{word-break:normal}}
+/* The HEIC camera orientation was stored separately from its pixels. */
+.terminal img[src$="/apple/1.jpg"]{transform:rotate(180deg)}
+.terminal .zoom .window::before,.terminal .zoom .window::after{display:none}
+.terminal .window::before,.terminal .window::after{left:var(--tip)}
+.terminal .photo img{object-position:50% 42%}
+.terminal .zoom .photo img{object-position:center}
+@media(max-height:770px){
+ .terminal .film{padding:6px 0}
+ .terminal .dates{margin:8px 0 5px}
+ .terminal p{margin-bottom:8px}
+}
+.terminal .window{transform-origin:var(--tip) top}
+.terminal p:lang(en){font-family:Menlo,Consolas,monospace;word-break:normal;overflow-wrap:anywhere;margin-top:16px;font-weight:400}
+.terminal .pin::before{transform:none;background-size:3px 14px}
+.terminal .above:not(.zoom){padding:7px 7px 86px}
+.terminal .above .pin{top:auto;bottom:0}
+.above .window{transform-origin:var(--tip) bottom}
+.terminal .above .window::before,.terminal .above .window::after{bottom:auto;top:100%;transform:translateX(-50%) rotate(180deg)}
+.terminal .above .window::after{top:calc(100% - 4px);background:var(--paper)}

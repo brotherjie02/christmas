@@ -7,6 +7,7 @@
 !/package-lock.json
 !/oiia.mp3
 !/apple.js
+!/keepsakes.js
 !/boulder.js
 !/branchSnow.js
 !/cat.js
@@ -25,3 +26,16 @@
 /vendor/*
 !/vendor/three.module.js
 !/vendor/three.LICENSE.txt
+!/snowball.js
+
+!/terminalNote.js
+!/terminalNote.css
+
+# Only the three approved gallery copies are public.
+!/memories/
+/memories/*
+!/memories/apple/
+/memories/apple/*
+!/memories/apple/1.jpg
+!/memories/apple/2.jpg
+!/memories/apple/3.jpg

@@ -1,29 +1,41 @@
+import {terminalNote} from './terminalNote.js?v=2'
 import {shed,spinAt,drawLoose} from './branchSnow.js'
 import {wind,bend,time,onWeather,cameraMoving} from './wind.js'
-import {view,landscape,walk,focusTree,destination,setTreeMask,drawFoliage} from './clearing.js'
+import {view,landscape,walk,focusTree,destination,setTreeMask,drawFoliage} from './clearing.js?v=7'
 let exploring=true,traveling=false
-import {portrait,drawPresents,resizePresents} from './presents.js'
+import {portrait,drawPresents,resizePresents} from './presents.js?v=5'
 import {projectTree,projectPoint} from './projection.js'
 import {Vector3,Matrix4} from './vendor/three.module.js'
 const stories=[
-['The Last Train','The last train stopped at a station that had closed fifty years ago. A boy stepped down with a violin. In every house along the tracks, grandparents woke humming the tune they had danced to the night they met.'],
-['Pocket Snow','Nell put a snowball in the freezer for her brother, who would be home in June. On the hottest day of the year he found it, split it carefully in two, and started a war.'],
-['The Spare Chair','Dad always set a place for a stranger. This year the stranger was a woman with a suitcase and his same crooked smile. “You still burn the potatoes,” his sister said, reaching for a second helping.'],
-['A Small Light','Every night the lighthouse keeper lit a match in the kitchen window. The great beam was for the ships. The little flame was for a moth who had been coming to supper since October.'],
-['The Blue Scarf','By Christmas Eve the scarf was twelve feet long. Grandma said she’d lost count. Then she tucked one end around me, wrapped the other around herself, and we walked slowly to the bakery.'],
-['Night Shift','At midnight the hospital lift opened on every floor. Nobody got out. Inside stood a tiny fir in a bucket, shedding needles and carrying a fresh paper wish from each ward.'],
-['The Postman','The letter was addressed to “Whoever lives here now.” Inside was a map of the garden, with a cross beneath the apple tree. In spring, exactly there, a hundred yellow tulips opened.'],
-['Encore','When the choir finished, a single voice kept singing from the back pew. The conductor waited, turned a page, and raised her hands. This time the whole town knew the words.']]
+ {file:'apple.txt',title:'apple.txt',lang:'zh-Hans', dates:['2026-03-08','2026-04-20'],
+  photos:['Backstage selfie under warm stage lights','Outdoor band performance by the fountains','Band performing on stage in front of a crowd'],
+  message:'苹果那必须是椎名林檎啦 明年还要一起排更多东京事变的歌'},
+ {file:'tami.txt',title:'Pocket Snow',message:'Nell put a snowball in the freezer for her brother, who would be home in June. On the hottest day of the year he found it, split it carefully in two, and started a war.'},
+ {file:'switch.txt',title:'The Spare Chair',message:'Dad always set a place for a stranger. This year the stranger was a woman with a suitcase and his same crooked smile. “You still burn the potatoes,” his sister said, reaching for a second helping.'},
+ {file:'light.txt',title:'A Small Light',message:'Every night the lighthouse keeper lit a match in the kitchen window. The great beam was for the ships. The little flame was for a moth who had been coming to supper since October.'},
+ {file:'scarf.txt',title:'The Blue Scarf',message:'By Christmas Eve the scarf was twelve feet long. Grandma said she’d lost count. Then she tucked one end around me, wrapped the other around herself, and we walked slowly to the bakery.'},
+ {file:'night_shift.txt',title:'Night Shift',message:'At midnight the hospital lift opened on every floor. Nobody got out. Inside stood a tiny fir in a bucket, shedding needles and carrying a fresh paper wish from each ward.'},
+ {file:'postman.txt',title:'The Postman',message:'The letter was addressed to “Whoever lives here now.” Inside was a map of the garden, with a cross beneath the apple tree. In spring, exactly there, a hundred yellow tulips opened.'},
+ {file:'encore.txt',title:'Encore',message:'When the choir finished, a single voice kept singing from the back pew. The conductor waited, turned a page, and raised her hands. This time the whole town knew the words.'}
+]
 const main=document.querySelector('main'),canvas=main.firstChild,c=canvas.getContext('2d'),modal=document.querySelector('dialog'),article=document.querySelector('article'),book=document.querySelector('#book')
 let read=new Set()
 try{read=new Set(JSON.parse(localStorage.treeTales))}catch{}
 function count(){book.lastChild.textContent=read.size+' / 8'}
 count()
 document.querySelector('#close').onclick=()=>modal.close()
+let activeNote
+function resetNote(){
+ activeNote?.dispose()
+ activeNote=null
+}
+modal.addEventListener('close',resetNote)
+modal.onclick=e=>{if(e.target===modal&&activeNote)modal.close()}
 book.onclick=()=>{
+ resetNote()
  brake()
  article.innerHTML='<h1>Tree Tales</h1>'
- stories.forEach(([title],i)=>{
+ stories.forEach(({title},i)=>{
  const b=document.createElement('button')
  b.textContent=(read.has(i)?'✓ ':'✧ ')+title
  b.onclick=()=>openStory(i)
@@ -31,19 +43,17 @@ book.onclick=()=>{
  })
  modal.showModal()
 }
-function openStory(i){
+function openStory(i,anchor){
+ brake()
  read.add(i);count()
  try{localStorage.treeTales=JSON.stringify([...read])}catch{}
- article.innerHTML='<h1>'+stories[i][0]+'</h1><p>'+stories[i][1]+'</p><button>All stories →</button>'
- article.prepend(portrait(i))
- article.lastChild.onclick=book.onclick
- modal.showModal()
+ activeNote=terminalNote(modal,article,anchor,()=>portrait(i),stories[i],book.onclick)
 }
-const gifts=stories.map(([title],i)=>{
+const gifts=stories.map(({title},i)=>{
  const b=document.createElement('button')
- b.className='gift';b.ariaLabel=(['Red apple — ','Tami and the boulder — '][i]??'')+title
+ b.className='gift';b.ariaLabel=(['Red apple — ','Tami and the boulder — ','Watch and Nintendo Switch — '][i]??'')+title
  b.onpointerenter=b.onpointerleave=()=>{if(!start&&!traveling&&!speed)drawPresents(angle,hooks,gifts,w,h,s,view.x,view.y-360*s)}
- b.onclick=()=>{if(!moved)openStory(i)}
+ b.onclick=()=>{if(!moved)openStory(i,b)}
  main.append(b);return b
 })
 let w,h,s,angle=0,start,moved=false
@@ -341,7 +351,7 @@ controls(true)
 resize()
 walk(()=>switchView(false))
 onWeather(dt=>{
- if(modal.open)return
  advanceRotation(dt)
  draw(dt)
+ activeNote?.follow()
 })

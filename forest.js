@@ -56,15 +56,8 @@ for(let u=-1400;u<=450;u+=5){
   ground.globalAlpha=.24+random()*.72
   ground.fillStyle=r<173?'#d29d25':d>-6?'#dcc550':u< -300?'#a39439':'#777b23'
   const glyph=r<173?'o+°'[Math.floor(random()*3)]:d>-6?'+':random()<.86?'·':'+'
-  // A light dusting joins the deeper banks, thinning on the worn route.
-  const lane=Math.abs(v)+12*Math.sin(u*.024)
-  const snowDepth=.26+.16*Math.sin(x*.017+y*.029)+.13*Math.cos(y*.049-x*.012)
-    +.18*Math.max(0,1+d/85)-(u< -310&&lane<36?.34:0)
-  const grain=Math.sin(x*14.31+y*57.83)*43758.545
-  if(r>151&&grain-Math.floor(grain)<snowDepth){
-   ground.fillStyle=snowDepth>.48?'#9db8c9':'#68899e'
-   ground.fillText('·',x,y)
-  }else ground.fillText(glyph,x,y)
+  ground.globalAlpha*=r<173?.78:.43
+  ground.fillText(glyph,x,y)
   if(random()<.003&&r>206&&(u> -350||Math.abs(v)>64))grasses.push([x,y])
  }
 }
@@ -81,6 +74,84 @@ for(let u=-1120;u< -330;u+=230){
  ground.save();ground.translate(u,-u*slope);ground.rotate(-Math.atan(slope))
  ground.fillStyle='#ffdd76';ground.font='bold 16px monospace';ground.fillText('>>',0,0)
  ground.restore()
+}
+
+// A world-space grid of loose snow. Each cell holds one small glyph and
+// refills independently after the ball passes. Keep this separate from the arrows and lantern light.
+const snow=document.createElement('canvas')
+const cols=360,rows=370,cw=7,ch=5
+snow.width=cols*cw;snow.height=rows*ch
+const powder=snow.getContext('2d')
+const packed=new Uint8Array(cols*rows)
+const stagger=j=>(j%2)*3
+powder.font='bold 8px monospace'
+powder.textAlign='center'
+function paintFlake(i,j,opacity){
+ const x=i*cw+stagger(j)-1500,y=j*ch-680
+ const u=(x-y/slope)/2,v=(x+y/slope)/2
+ const edge=distance(u,v)
+ if(edge>8)return false
+ const drift=.5+.22*Math.sin(x*.018+y*.028)+.17*Math.cos(y*.049-x*.012)+.1*Math.cos(u*.076)
+ const hash=Math.sin(i*14.31+j*57.83)*43758.545
+ const grain=hash-Math.floor(hash)
+ const light=drift*.62+grain*.38
+ powder.globalAlpha=opacity*(.45+light*.48)*clamp((12-edge)/39,.28,1)
+ powder.fillStyle=Math.hypot(x,y*1.9)<174?'#ffe3a0':light>.68?'#b0cfdf':light>.43?'#80a6bf':'#54768b'
+ const mark=grain<.54?'·':grain<.8?':':grain<.96?'+':'*'
+ powder.fillText(mark,i*cw+stagger(j)+3.5,j*ch+5)
+ return true
+}
+const layers=5
+for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+ if(paintFlake(i,j,1))packed[j*cols+i]=layers
+}
+
+// Stagger the first flakes, then brighten each glyph as more snow settles.
+// Only revisit disturbed cells, and only repaint when their depth changes.
+const cleared=new Map()
+export const hasSnowTrail=()=>cleared.size>0
+let nextRefill=0
+function refillSnow(now){
+ if(!cleared.size||now<nextRefill)return
+ nextRefill=now+125
+ for(const [index,firstFlake] of cleared){
+  if(now<firstFlake)continue
+  const depth=Math.min(layers,1+Math.floor((now-firstFlake)/1000))
+  if(depth===packed[index])continue
+  const i=index%cols,j=Math.floor(index/cols)
+  powder.clearRect(i*cw+stagger(j),j*ch,cw,ch)
+  paintFlake(i,j,depth/layers)
+  packed[index]=depth
+  if(depth===layers)cleared.delete(index)
+ }
+}
+
+// Sweep the contact patch between frames. Measure new snow in ground
+// units, so a second pass collects only what has settled since the first.
+export function collectSnow(x,y,bx,by,r){
+ const dx=bx-x,dy=(by-y)/slope,len2=dx*dx+dy*dy
+ if(!len2)return 0
+ const width=r*.65,now=performance.now()
+ const left=Math.max(0,Math.floor((1497+Math.min(x,bx)-width)/cw))
+ const right=Math.min(cols-1,Math.ceil((1500+Math.max(x,bx)+width)/cw))
+ const top=Math.max(0,Math.floor((680+Math.min(y,by)-width*slope)/ch))
+ const bottom=Math.min(rows-1,Math.ceil((680+Math.max(y,by)+width*slope)/ch))
+ let lifted=0
+ for(let j=top;j<=bottom;j++)for(let i=left;i<=right;i++){
+  const index=j*cols+i
+  if(!packed[index]&&!cleared.has(index))continue
+  const px=i*cw+stagger(j)-1500-x,py=(j*ch-680-y)/slope
+  const t=clamp((px*dx+py*dy)/len2,0,1)
+  const reach=width*(.89+.11*Math.sin(i*71+j*33))
+  if((px-t*dx)**2+(py-t*dy)**2>reach*reach)continue
+  // Restart even on bare cells so the trail ages from the latest pass.
+  cleared.set(index,now+900+Math.random()*7100)
+  if(!packed[index])continue
+  lifted+=packed[index]/layers
+  packed[index]=0
+  powder.clearRect(i*cw+stagger(j),j*ch,cw,ch)
+ }
+ return lifted*cw*ch/(slope*width*1.78)
 }
 
 // Cache ASCII pine rows once, then bend the strips independently in the wind.
@@ -183,7 +254,10 @@ export function forest(c,w,h,ox,oy,z,dt){
  c.fillStyle='#030806';c.fillRect(0,0,w,h)
  c.save();c.translate(ox,oy);c.scale(z,z)
  c.drawImage(floor,-1720,-720)
- drawTracks(c,performance.now())
+ const now=performance.now()
+ refillSnow(now)
+ c.drawImage(snow,-1503.5,-682.5)
+ drawTracks(c,now)
  c.textAlign='center'
  c.font='bold 14px monospace'
  for(const [x,y] of grasses){
