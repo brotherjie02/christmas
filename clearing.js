@@ -81,8 +81,11 @@ export function setTreeMask(rows,gifts,starX){
  }
  treeMask=mask
 }
+function overTree(e){
+ return ink.isPointInPath(treeMask,e.clientX*layer.width/w,e.clientY*layer.height/h)
+}
 function onCat(e){
- if(y<0 && ink.isPointInPath(treeMask,e.clientX*layer.width/w,e.clientY*layer.height/h))return false
+ if(y<0&&overTree(e))return false
  const scale=unit()
  const dx=e.clientX-catX(),dy=e.clientY-catY()+scale*6
  return Math.hypot(dx/(scale*10+6),dy/(scale*8+6))<=1
@@ -102,7 +105,7 @@ function onSword(e){
  return hitSword((e.clientX-view.x)/z,(e.clientY-view.y)/z,20/z)
 }
 addEventListener('pointermove',e=>{
- if(active)layer.parentNode.firstChild.style.cursor=onCat(e)||onSword(e)||onTank(e)||onWall(e)?'pointer':''
+ if(active)layer.parentNode.firstChild.style.cursor=onCat(e)||onSword(e)||onTank(e)||onWall(e)||overTree(e)?'pointer':''
 })
 function spin(){
  if(spinStart!==null)return
@@ -264,7 +267,10 @@ function tick(t){
  // Briefly hold the finishing push so the camera stays for the face reveal.
  const axis=(a,b)=>Number(!landing()&&(keys.has(a)||keys.has(b)))
  let dx=axis('arrowright','d')-axis('arrowleft','a'),dy=axis('arrowdown','s')-axis('arrowup','w')
- if(hold && t-hold.start>240)aim(hold.x,hold.y)
+ if(hold&&t-hold.start>240){
+  hold.tree=false
+  aim(hold.x,hold.y)
+ }
  if(target){dx=target[0]-x;dy=target[1]-y}
  else if(dx)dy*=slope
  const dist=Math.hypot(dx,dy)
@@ -287,13 +293,13 @@ function tick(t){
    choose(target.hat)
    target=null
   }
-  if(target&&dt>0&&((amount===dist&&!target.sword)||Math.hypot(x-oldX,y-oldY)<.01))target=null
-  if(Math.hypot(x,y)<150){
+  if(target?.tree&&Math.hypot(x,y)<150){
    side=x>0?1:-1
    enter()
    frame=requestAnimationFrame(tick)
    return
   }
+  if(target&&dt>0&&((amount===dist&&!target.sword)||Math.hypot(x-oldX,y-oldY)<.01))target=null
  }
  const building=assembled()
  pushBall(dt,x,y,x-oldX,y-oldY)
@@ -374,14 +380,37 @@ export function destination(e){
   return
  }
  if(onCat(e))return spin()
- hold={x:e.clientX,y:e.clientY,start:performance.now()}
+ // Wait for release before committing a tree tap. Holding or dragging
+ // through the branches always steers toward the ground behind them.
+ hold={x:e.clientX,y:e.clientY,id:e.pointerId,start:performance.now(),tree:overTree(e)}
  e.currentTarget.setPointerCapture(e.pointerId)
- aim(hold.x,hold.y)
+ if(hold.tree)target=null
+ else aim(hold.x,hold.y)
 }
 addEventListener('pointermove',e=>{
- if(hold){hold.x=e.clientX;hold.y=e.clientY}
+ if(hold?.id!==e.pointerId)return
+ if(hold.tree&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)<7)return
+ if(hold.tree){
+  hold.tree=false
+  aim(e.clientX,e.clientY)
+ }
+ hold.x=e.clientX;hold.y=e.clientY
 })
-for(const event of ['pointerup','pointercancel','blur'])addEventListener(event,()=>hold=null)
+addEventListener('pointerup',e=>{
+ if(hold?.id!==e.pointerId)return
+ if(hold.tree){
+  if(performance.now()-hold.start<=240&&overTree(e))approachTree()
+  else aim(e.clientX,e.clientY)
+ }
+ hold=null
+})
+for(const event of ['pointercancel','blur'])addEventListener(event,()=>hold=null)
+function approachTree(){
+ if(Math.hypot(x,y)<150){
+  side=x>0?1:-1
+  enter()
+ }else target=Object.assign([0,0],{tree:true})
+}
 function aim(px,py){
  const dx=px-view.x,dy=py-view.y
  // A tap on the top of the ball aims at its contact point on the snow.
@@ -389,11 +418,15 @@ function aim(px,py){
   target=[ball.x,ball.y]
   return
  }
- const tree=Math.abs(dx)<260*s&&dy>-790*s&&dy<20*s
- target=tree?[0,0]:constrain(dx/z,dy/z)
+ target=constrain(dx/z,dy/z)
 }
 addEventListener('keydown',e=>{
  if(scene||climbing())return
+ if(active&&spinStart===null&&e.code==='KeyE'&&!e.repeat&&Math.hypot(x,y)<185){
+  hold=null
+  approachTree()
+  return
+ }
  if(active&&spinStart===null&&e.code==='KeyE'&&!e.repeat&&nearWall(x,y)){
   beginClimb()
   return
@@ -412,7 +445,7 @@ addEventListener('keydown',e=>{
  if(active&&e.code==='Space'&&!e.repeat){e.preventDefault();spin();return}
  const key=e.key.toLowerCase()
  if(active&&['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d'].includes(key)){
-  e.preventDefault();keys.add(key);target=null
+  e.preventDefault();keys.add(key);hold=target=null
  }
 })
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()))

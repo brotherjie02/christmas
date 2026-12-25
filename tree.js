@@ -1,7 +1,7 @@
 import {terminalNote} from './terminalNote.js?v=6'
 import {shed,spinAt,drawLoose} from './branchSnow.js'
 import {wind,bend,time,onWeather,cameraMoving} from './wind.js'
-import {view,landscape,walk,focusTree,destination,setTreeMask,drawFoliage,drawActors} from './clearing.js?v=20'
+import {view,landscape,walk,focusTree,destination,setTreeMask,drawFoliage,drawActors} from './clearing.js?v=21'
 let exploring=true,traveling=false
 import {drawPresents,resizePresents} from './presents.js?v=11'
 import {projectTree,projectPoint} from './projection.js'
