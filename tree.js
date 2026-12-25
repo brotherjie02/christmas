@@ -1,3 +1,4 @@
+import {slope} from './forest.js?v=13'
 import {terminalNote} from './terminalNote.js?v=6'
 import {shed,spinAt,drawLoose} from './branchSnow.js'
 import {wind,bend,time,onWeather,cameraMoving} from './wind.js'
@@ -286,55 +287,54 @@ function resize(){
  landscape(w,h,baseScale,d,draw)
  draw()
 }
-// A pair of stacks flanks the trunk. Cache the paper, ribbon and bow details.
+// Keep the letters upright while projecting each box on the forest axes.
 const parcels=document.createElement('canvas')
-parcels.width=840;parcels.height=336
+parcels.width=840;parcels.height=380
 {
  const g=parcels.getContext('2d')
- g.setTransform(2,0,0,2,420,198)
- const red=['#b82f36','#801c32','#f65a4b','#ffda86']
- const ivory=['#f4d59c','#b68455','#fff2c4','#b22230']
- const pine=['#167461','#0b433d','#3da68a','#ffcc67']
- function wrap(x,y,width,height,paper){
-  g.save();g.translate(x,y)
-  g.fillStyle='#02080cd0';g.beginPath();g.ellipse(0,0,width*.72,width*.23,0,0,7);g.fill()
-  const [face,shade,lid,ribbon]=paper
-  const half=width/2,depth=width*.21
-  // Two paper faces meeting at the forward corner.
-  for(const side of [-1,1]){
-   g.save()
-   g.transform(side,-depth/half,0,1,0,depth)
-   g.fillStyle=side===1?shade:face
-   g.fillRect(0,-height,half,height)
-   g.fillStyle='#fff5bd88';g.font='bold 8px monospace'
-   for(let i=4;i<half-3;i+=9)for(let j=6;j<height-4;j+=10)
-    g.fillText(paper===ivory?'/':'+',i,-j)
-   g.fillStyle='#160c2259';g.fillRect(0,6-height,half,3)
-   g.fillStyle=ribbon;g.fillRect(half*.39,-height,half*.23,height)
-   g.restore()
-  }
-  g.translate(0,-height)
-  g.save();g.transform(half,depth,-half,depth,0,-depth)
-  g.fillStyle=lid;g.fillRect(0,0,1,1)
-  g.fillStyle=ribbon;g.fillRect(.39,0,.23,1);g.fillRect(0,.39,1,.23)
-  g.restore()
-  g.lineWidth=3;g.strokeStyle=ribbon
-  for(const side of [-1,1]){
-   g.beginPath();g.moveTo(0,0)
-   g.bezierCurveTo(side*half*.8,-height*.6,side*half*.86,3,0,0)
-   g.lineTo(side*half*.32,7);g.stroke()
-  }
-  g.fillStyle=ribbon;g.fillRect(-3,-4,6,6)
-  g.restore()
+ g.setTransform(2,0,0,2,420,230)
+ g.textAlign='center';g.textBaseline='middle';g.lineJoin='round'
+ const red=['#ff6561','#b42e45','#ffafa2','#571829','#ffdb76']
+ const ivory=['#ffdfaa','#bb8252','#fff5cc','#693f31','#ff3745']
+ const pine=['#50d5a0','#187562','#94f1b8','#103c38','#ffd168']
+ function glyph(text,x,y,color,ink,size=11){
+  g.font='bold '+size+'px monospace'
+  g.lineWidth=3.5;g.strokeStyle=ink;g.strokeText(text,x,y)
+  g.fillStyle=color;g.fillText(text,x,y)
  }
- wrap(-104,-4,86,54,red)
- wrap(-44,14,55,34,pine)
- wrap(-149,23,58,42,ivory)
- wrap(-90,38,62,29,red)
- wrap(99,-4,74,55,ivory)
- wrap(143,18,59,31,pine)
- wrap(57,26,78,53,red)
- wrap(111,42,49,26,ivory)
+ function wrap(x,y,cols,rows,paper){
+  const [face,shade,lid,ink,ribbon]=paper
+  const trim=paper===ivory?'#99142b':'#a46619'
+  const step=6.5,mid=(cols-1)/2,drop=step*slope
+  const front=y+(cols-1)*drop,top=front-rows*9
+  // Both vertical bands meet the cross on the lid at the same column.
+  for(const side of [-1,1]){
+   for(let i=0;i<cols;i++){
+    const px=x+side*i*step,py=front-i*drop
+    glyph('=',px,py+3,'#26332e','#061412')
+    for(let j=0;j<rows;j++){
+     const edge=i===0||i===cols-1
+     const ch=edge?'|':j===rows-1?'=':(i+j)%2?'+':'o'
+     glyph(i===mid?'#':ch,px,py-j*9,i===mid?ribbon:side<0?face:shade,i===mid?trim:ink)
+    }
+   }
+  }
+  for(let a=cols-1;a>=0;a--)for(let b=cols-1;b>=0;b--){
+   const band=a===mid||b===mid
+   glyph(band?'#':'+',x+(a-b)*step,top-(a+b)*drop,band?ribbon:lid,band?trim:ink)
+  }
+  const knot=y-rows*9
+  glyph('>o<',x,knot-10,ribbon,ink,19)
+  glyph('*',x,knot-9,'#fffad0',trim,11)
+ }
+ wrap(-108,-7,7,6,red)
+ wrap(-42,11,5,4,pine)
+ wrap(-163,20,5,5,ivory)
+ wrap(-96,40,5,3,red)
+ wrap(107,-6,7,5,ivory)
+ wrap(49,15,5,6,red)
+ wrap(162,17,5,4,pine)
+ wrap(110,41,5,3,ivory)
 }
 const canopy=document.createElement('canvas')
 
@@ -393,7 +393,7 @@ function paintTree(c,dt){
  // Keep the projected branch edges so gaps between letters don't reveal the cat.
  branchRows.clear()
  drawSprays(c,colors,branchRows,dt)
- c.drawImage(parcels,-210,261,420,168)
+ c.drawImage(parcels,-210,245,420,190)
  c.translate(starX,-380)
  const star=i=>[Math.sin(i*Math.PI/5)*(i%2?19:45),-Math.cos(i*Math.PI/5)*(i%2?19:45)]
  c.shadowColor='#ffc635';c.shadowBlur=22
