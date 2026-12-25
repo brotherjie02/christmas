@@ -2,7 +2,7 @@ const number=i=>String(i+1).padStart(2,'0')
 
 export function terminalNote(dialog,article,anchor,note,allStories){
  const {file,message,lang='en',dates=[],photos=[]}=note
- const src=(i,thumb=false)=>'./memories/'+file.slice(0,-4)+'/'+(i+1)+(thumb&&note.thumbnails?'-thumb':'')+'.jpg'
+ const src=(i,thumb=false)=>'./memories/'+file.slice(0,-4)+'/'+(note.photoIds?.[i]??i+1)+(thumb&&note.thumbnails?'-thumb':'')+'.jpg'
  dialog.className='terminal'
  dialog.setAttribute('aria-labelledby','note-title')
  article.innerHTML=`

@@ -1,4 +1,4 @@
-import {terminalNote} from './terminalNote.js?v=5'
+import {terminalNote} from './terminalNote.js?v=6'
 import {shed,spinAt,drawLoose} from './branchSnow.js'
 import {wind,bend,time,onWeather,cameraMoving} from './wind.js'
 import {view,landscape,walk,focusTree,destination,setTreeMask,drawFoliage,drawActors} from './clearing.js?v=20'
@@ -53,10 +53,11 @@ const stories=[
    'Ready for the log ride','Radiator Springs Racers ride photo','Nighttime selfie by the blue and gold lights']},
  {file:'heart.txt',title:'❤️',showTitle:true,lang:'zh-Hans',
   message:'一些很可爱的事物和瞬间！',
-  thumbnails:true,focusY:[51,38,26,57,52,54,35,53,50,46,55,37,40,46,46,43,24],
+  photoIds:[1,2,3,4,5,7,8,9,10,11,12,13,14,15,16,17],
+  thumbnails:true,focusY:[51,38,26,57,52,35,53,50,46,55,37,40,46,46,43,24],
   photos:['Balancing a yellow plush on her head','Snuggled up with the yellow plush',
    'Flexing an arm','Two tiny character rings side by side','Folded paper cat',
-   'Roast meat and rice','Yellow fish swimming near the surface','Smiling together with fishing rods',
+   'Yellow fish swimming near the surface','Smiling together with fishing rods',
    'Two game avatars through a fisheye lens','A Lensbaby camera lens','Sketch of a mirror selfie',
    'A curious look through a circular frame','Holding up two plush fish','A fisheye close-up of two faces',
    'Fisheye portrait with a sailor collar','A fluffy grey dog getting a cuddle','Smiling with a Combee plush']}
