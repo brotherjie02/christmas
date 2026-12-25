@@ -11,30 +11,55 @@ if(location.protocol==='file:') location.replace('http://localhost:8080/')
 html,body{background-color:#010603;color-scheme:dark;overscroll-behavior:none}
 *{box-sizing:border-box}body{height:100dvh;margin:0;color:#fff9df;font:14px monospace;overflow:hidden;user-select:none}
 main,main canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
-header,footer{position:absolute;left:4%;right:4%;display:flex;align-items:center;gap:12px;pointer-events:none}header{top:max(24px,env(safe-area-inset-top));font:26px Georgia;letter-spacing:-1px}header svg{color:#bdff87;width:32px}
+header{position:absolute;left:4%;right:4%;display:flex;align-items:center;gap:12px;pointer-events:none}header{top:max(24px,env(safe-area-inset-top));font:26px Georgia;letter-spacing:-1px}header svg{color:#bdff87;width:32px}
 button{cursor:pointer;color:inherit;background:none;border:none;font:inherit;pointer-events:auto}
 #book,#close{margin-left:auto;border:1px solid #8993bd88;border-radius:40px;font:14px monospace;padding:12px 18px;display:flex;align-items:center;gap:10px;background:#080e24}#book svg{width:19px}
-footer{bottom:max(4%,env(safe-area-inset-bottom));justify-content:center;letter-spacing:.6px;font-size:13px}
-footer span{color:#bbff88}
 .gift{position:absolute;transform:translate(-50%,-50%);padding:0;min-width:44px;touch-action:none;aspect-ratio:1}
 dialog{background:#09112a;color:inherit;border:1px solid #a3afd9;border-radius:20px;width:min(420px,91vw);padding:32px;text-align:center}dialog::backdrop{background:#020517ae;backdrop-filter:blur(6px)}#close{position:absolute;right:14px;top:14px;padding:8px 12px}article canvas{width:90px}h1{font:32px Georgia}p{font:19px/1.6 Georgia;color:#e2e7ff}article button{display:block;width:100%;padding:12px;border-top:1px solid #ffffff22;color:#c8ff99}button:hover{color:#c0ff8d}
-@media(max-width:600px){header{font-size:21px;gap:6px}#book{padding:10px 13px}footer{font-size:11px;gap:6px}}
-#back{margin-left:auto;font:14px monospace;border:1px solid #ffffff55;border-radius:30px;padding:11px 15px}
+@media(max-width:600px){header{font-size:21px;gap:6px}#book{padding:10px 13px}}
 #book{margin-left:0}
-.outside #book,.outside .gift,.outside #back{display:none}
+.outside #book,.outside .gift{display:none}
 .outside main,.outside canvas{cursor:crosshair}
-header svg,footer span{color:#ffda61}
-footer{color:#ffefb8}footer[hidden]{display:none}
-@media(pointer:coarse){.desktop{display:none}}
-@media(max-width:450px){#back{font-size:12px;padding:10px}}
+header svg{color:#ffda61}
 #snow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 main::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#010603dd,transparent 14%,transparent 83%,#010603e8),radial-gradient(ellipse,#01050200 43%,#01050277)}
 main::after{mask-image:linear-gradient(to right,#000 15%,#0005 45%,#0005 55%,#000 85%)}
-header,footer{text-shadow:0 2px 4px black;left:max(4%,env(safe-area-inset-left));right:max(4%,env(safe-area-inset-right))}
+header{text-shadow:0 2px 4px black;left:max(4%,env(safe-area-inset-left));right:max(4%,env(safe-area-inset-right))}
+#sound{display:flex;gap:4px;margin-left:auto;letter-spacing:0}
+#sound button{position:relative;min-width:44px;height:44px;padding:0;color:#ffdc74;font:bold 18px monospace;text-shadow:0 1px 4px #000;background:#01060399;border-radius:8px}
+#sound button:hover{color:#fff7c5}
+#sound .muted{color:#b6b7a8}
+#sound .muted::after{content:'';position:absolute;inset:21px 9px;background:currentColor;transform:rotate(-48deg);box-shadow:0 1px #000}
+.hat{position:absolute;transform:translate(-50%,-50%);padding:0;touch-action:manipulation}
+.hat:focus-visible{outline:2px dashed #ffda61}
+body.discovery :is(header,.hat){visibility:hidden}
+body.discovery::after{content:'';position:fixed;inset:0;border-block:7dvh solid black;pointer-events:none;z-index:4}
+#sword-message,#found{position:fixed;z-index:5;left:50%;top:43%;transform:translateX(-50%);
+ width:min(82vw,720px);min-height:clamp(60px,15dvh,128px);padding:.55em 5%;
+ background:linear-gradient(100deg,rgba(10,26,60,.84),rgba(2,9,46,.9));
+ border-radius:clamp(14px,3vw,30px);box-shadow:0 0 9px 3px #080f28aa;
+ color:#fffdf4;font:bold clamp(17px,min(4.45vw,4.7dvh),34px)/1.2 Georgia,serif;
+ text-shadow:2px 2px 2px #01010a;pointer-events:none}
+#sword-message{top:18%;width:max-content;max-width:92vw;text-align:center;min-height:0;padding:.9em 1.3em;font-size:clamp(16px,4vw,24px)}
+body.discovery #sword-message,body:not(.outside) #sword-message{display:none}
+#found:not([hidden]){display:flex;align-items:center;justify-content:center;gap:4%}
+#found strong{color:#ff5550;white-space:nowrap}
+#found canvas{width:18%;max-width:105px;filter:drop-shadow(2px 3px 2px #000)}
+@media(max-width:560px){#found{width:90vw;padding:10px;min-height:12dvh}}
+@media(max-height:500px){#found{min-height:0;height:16dvh;padding:0 3%;font-size:clamp(14px,5dvh,24px)}#found canvas{max-width:16dvh}}
+#climb{width:min(94vw,52dvh,430px);max-height:98dvh;padding:0;border:1px solid #648483;border-radius:14px;background:#101f28;touch-action:none;font: bold clamp(12px,1.9dvh,16px)/1.2 monospace}
+#climb::backdrop{background:#030d13d9}
+#climb canvas{display:block;width:100%;height:auto;cursor:default}
+.climbBar,.climbFoot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 4%}
+.climbBar{height:7dvh;color:#ffde8b;letter-spacing:.08em}
+.climbBar span{margin-left:auto;color:#91ffda}
+.climbBar button{font:26px monospace;width:40px;height:100%}
+.climbFoot{min-height:11dvh;text-align:left}
+.climbFoot button{background:#92f4cd;color:#0e2b33;border-radius:7px;padding:.75em 1em}
+@media(max-height:520px){#climb{width:48dvh;font-size:10px}.climbFoot button{padding:6px}}
 </style>
-<link rel="stylesheet" href="./terminalNote.css">
+<link rel="stylesheet" href="./terminalNote.css?v=7">
 <main><canvas></canvas></main><canvas id="snow" aria-hidden="true"></canvas>
-<header><svg viewBox="0 0 32 32" stroke="currentColor" stroke-width="2"><path d="M16 0v32M0 16h32M5 5l22 22M5 27L27 5M12 4l4 4 4-4M12 28l4-4 4 4M4 12l4 4-4 4M28 12l-4 4 4 4"/></svg>Tree Tales<button id="back">← Cat</button><button id="book" aria-label="Story collection"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></svg><span></span></button></header>
-<footer>↔ Drag to rotate <span>✦</span> Tap to read</footer>
+<header><div id="sound"><button id="music">[♪]</button><button id="breeze">[≋]</button></div><button id="book" aria-label="Story collection"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></svg><span></span></button></header>
 <dialog><button id="close" aria-label="Close">✕</button><article></article></dialog>
-<script type=module src="snow.js"></script><script type=module src="tree.js?v=11"></script></html>
+<script type=module src="ambience.js?v=5"></script><script type=module src="snow.js"></script><script type=module src="tree.js?v=35"></script></html>

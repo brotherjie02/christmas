@@ -14,7 +14,10 @@ dialog.terminal{
 }
 .pin::before{content:'';position:absolute;inset:0;background:inherit;transform:rotate(90deg)}
 .terminal .pin,.terminal .pin::before{background-size:14px 3px}
-.terminal .pin canvas{max-height:64px;width:auto!important;margin:0!important}
+.terminal article:not(.zoom) .content{max-height:var(--room);overflow-y:auto;overscroll-behavior:contain}
+.terminal .compact:not(.zoom) .dates{margin:7px 0 4px}
+.terminal .compact:not(.zoom) p{line-height:1.38;margin-bottom:9px}
+.terminal .compact:not(.zoom) .film{padding:6px 0}
 .terminal .window{
  position:relative;background:linear-gradient(120deg,#2c1811,var(--paper) 70%);
  border:2px solid var(--gold);box-shadow:0 0 0 3px #291607,0 0 0 5px var(--gold);
@@ -34,7 +37,7 @@ dialog.terminal{
 .terminal .exit{width:50px;font-size:18px}
 .terminal .content{padding:0 16px}
 .terminal .dates{font-size:14px;color:var(--gold);margin:13px 0 8px;text-align:left}
-.terminal p{position:relative;text-align:left;margin:0 0 14px;padding-left:20px;font:500 clamp(14px,4.3vw,18px)/1.55 ui-monospace,"PingFang SC",monospace;color:inherit;word-break:keep-all}
+.terminal p{white-space:pre-line;position:relative;text-align:left;margin:0 0 14px;padding-left:20px;font:500 clamp(14px,4.3vw,18px)/1.55 ui-monospace,"PingFang SC",monospace;color:inherit;word-break:normal}
 .terminal p::before{content:'>';position:absolute;left:0;color:var(--gold)}
 .terminal p::after{content:'';display:inline-block;background:var(--gold);width:.53em;height:1em;vertical-align:-.13em;margin-left:4px;animation:blink 1.4s steps(1) infinite}
 @keyframes blink{75%{opacity:.25}}
@@ -43,7 +46,9 @@ dialog.terminal{
 .photo img,.thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .terminal .photo span{position:absolute;bottom:5px;right:5px;background:#130c05b0;padding:2px 6px;font-size:20px}
 .terminal .film{justify-content:center;gap:8px;padding:10px 0}
-.terminal .film button{width:44px;font-size:20px;color:var(--gold)}
+.terminal .strip{display:flex;position:relative;gap:8px;padding:3px;min-width:0;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.terminal .strip::-webkit-scrollbar{display:none}
+.terminal .film button{flex:none;width:44px;font-size:20px;color:var(--gold)}
 .terminal .film .thumb{width:54px;height:42px;opacity:.58;padding:2px}
 .terminal .thumb[aria-pressed=true]{opacity:1;outline:2px solid var(--gold)}
 .terminal .status{border-top:1px dashed #ffce5980;font-size:13px;color:var(--gold)}
@@ -58,7 +63,7 @@ dialog.terminal{
 .terminal img[src$="/apple/1.jpg"]{transform:rotate(180deg)}
 .terminal .zoom .window::before,.terminal .zoom .window::after{display:none}
 .terminal .window::before,.terminal .window::after{left:var(--tip)}
-.terminal .photo img{object-position:50% 42%}
+.terminal .photo img{object-position:50% var(--focus-y,42%)}
 .terminal .zoom .photo img{object-position:center}
 @media(max-height:770px){
  .terminal .film{padding:6px 0}
@@ -73,3 +78,6 @@ dialog.terminal{
 .above .window{transform-origin:var(--tip) bottom}
 .terminal .above .window::before,.terminal .above .window::after{bottom:auto;top:100%;transform:translateX(-50%) rotate(180deg)}
 .terminal .above .window::after{top:calc(100% - 4px);background:var(--paper)}
+.terminal article:not(.zoom) .photo img[src$="/tami/2.jpg"],
+.terminal .thumb img[src$="/tami/2.jpg"]{object-position:50% 74%}
+.terminal .content > p:first-child{margin-top:14px}

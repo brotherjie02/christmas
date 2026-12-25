@@ -1,3 +1,7 @@
+import {mickeyHead} from './mickey.js'
+import {fryingPan,panTie} from './pan.js'
+import {fenderGuitar,guitarTie} from './guitar.js'
+import {seaTurtle} from './turtle.js'
 import {keepsakes} from './keepsakes.js'
 import {newPair,newKeepsakes,advancePair} from './pairPhysics.js?v=4'
 import {boulder} from './boulder.js'
@@ -23,39 +27,32 @@ function light(x,y,z,color,power) {
 light(-4,7,3,0xffefd2,3.2)
 light(3,4,-4,0xffe79c,3)
 
-const cube = new T.BoxGeometry()
-const loop = new T.TorusGeometry(8,1.95,5,10)
-const gold = new T.MeshStandardMaterial({color:0xffb620,flatShading:true,metalness:.28,roughness:.3})
-const palette = [0xe61026,0x05b6ad,0xff8008,0xe91753,0x1878ed,0x983de2,0xef3121,0x07b879]
 const tree = new T.Group()
 scene.add(tree)
 const knot=new T.SphereGeometry(4,6,4)
 const cordGeometry=new T.CylinderGeometry(1.65,1.65,1,10)
-function wrappedGift(color){
- const box=new T.Group()
- const ribbon=gold.clone()
- const paper = new T.MeshStandardMaterial({color:color,roughness:.4})
- function block(w,h,d,height,material) {
-  const mesh = new T.Mesh(cube,material)
-  mesh.scale.set(w,h,d)
-  mesh.position.y = height
-  box.add(mesh)
- }
- block(40,29,40,-8,paper)
- block(43,9,43,11,paper)
- for(const [size,h,y] of [[40.6,29,-8],[43.6,9.6,11]]){
-  block(size,h,8,y,ribbon)
-  block(8,h,size,y,ribbon)
- }
- for(const side of [-1,1]){
-  const bow = new T.Mesh(loop,ribbon)
-  bow.position.set(side*9,21,0)
-  bow.scale.set(1.16,.61,1.55)
-  bow.rotation.z = side*.44
-  box.add(bow)
- }
- block(8,7,8,19,ribbon)
- return box
+function redHeart(){
+ const heart=new T.Group()
+ const outline=new T.Shape()
+ outline.moveTo(0,10)
+ outline.bezierCurveTo(-10,28,-28,20,-28,7)
+ outline.bezierCurveTo(-28,-5,-14,-15,0,-27)
+ outline.bezierCurveTo(14,-15,28,-5,28,7)
+ outline.bezierCurveTo(28,20,10,28,0,10)
+ const jewel=new T.ExtrudeGeometry(outline,{
+  depth:6,curveSegments:7,bevelThickness:8,bevelSize:5,bevelSegments:4
+ })
+ jewel.translate(0,0,-3)
+ const ruby=new T.MeshStandardMaterial({
+  color:0xff1939,emissive:0x58000b,roughness:.27,flatShading:true
+ })
+ const body=new T.Mesh(jewel,ruby)
+ body.rotation.x=-.28
+ const gold=new T.MeshStandardMaterial({color:0xffc445,metalness:.28,roughness:.3})
+ const loop=new T.Mesh(new T.TorusGeometry(5,1.5,6,16),gold)
+ loop.position.y=22
+ heart.add(body,loop)
+ return heart
 }
 
 function cherryPair(){
@@ -71,17 +68,21 @@ function cherryPair(){
 
 const ornaments=[
  {create:redApple,tie:34},
- {create:cherryPair,physics:newPair,portrait:[.07,0,0]},
- {create:keepsakes,physics:newKeepsakes,portrait:[.19,0,0],frame:78}
+ {create:cherryPair,physics:newPair},
+ {create:keepsakes,physics:newKeepsakes},
+ {create:seaTurtle,tie:23,yaw:-.32},
+ {create:fenderGuitar,...guitarTie,yaw:.68,height:100},
+ {create:fryingPan,...panTie,yaw:0,height:100},
+ {create:mickeyHead,tie:22,yaw:0,yawLimit:.54,height:72},
+ {create:redHeart,tie:26,yaw:0,yawLimit:.65,height:70}
 ]
-const boxes=palette.map((color,i)=>{
+const boxes=ornaments.map(ornament=>{
  const anchor=new T.Group()
  tree.add(anchor)
- const ornament=ornaments[i]
- const drop=ornament?72:62+(i%3)*5
+ const drop=72
  const stringMaterial=new T.MeshBasicMaterial({color:0xffeea1})
  const outlineMaterial=new T.MeshBasicMaterial({color:0x5e360d,side:T.BackSide})
- const box=ornament?ornament.create():wrappedGift(color)
+ const box=ornament.create()
  box.position.y=-drop
  anchor.add(new T.Mesh(knot,stringMaterial),box)
  const pair=ornament?.physics?.(box)??null
@@ -90,7 +91,7 @@ const boxes=palette.map((color,i)=>{
   const cord=new T.Mesh(cordGeometry,stringMaterial)
   const outline=new T.Mesh(cordGeometry,outlineMaterial)
   anchor.add(outline,cord)
-  const tip=new T.Vector3(0,height,0)
+  const tip=new T.Vector3(ornament?.tieX??0,height,0)
   return {tip,cord,outline}
  })
  const materials=new Set()
@@ -189,7 +190,10 @@ export function drawPresents(angle,hooks,buttons,w,h,s,cx,cy,offscreen=false){
    box.localToWorld(center)
   }else{
    if(dt>0)swing(item,force,dt,i)
-   box.rotation.y=angle+Math.atan2(hook.point.x,hook.point.z)+(ornaments[i]?.yaw??(i%2?-.13:.1))
+   const ornament=ornaments[i]
+   const yaw=angle+Math.atan2(hook.point.x,hook.point.z)+(ornament?.yaw??(i%2?-.13:.1))
+   // A flat charm swivels on its loop so the face stays readable at the sides.
+   box.rotation.y=ornament?.yawLimit ? ornament.yawLimit*Math.sin(yaw) : yaw
    box.getWorldPosition(center)
   }
   alignCords(item)
@@ -213,52 +217,10 @@ export function drawPresents(angle,hooks,buttons,w,h,s,cx,cy,offscreen=false){
    const dx=Math.abs(a.x-center.x)*w,dy=Math.abs(a.y-center.y)*h
    button.style.width=dx+Math.max(44,(i===2?88:67)*s*scale)+'px'
    button.style.height=dy+Math.max(44,(i===2?85:62)*s*scale)+'px'
-  }else button.style.width=70*s+'px' 
- })
- renderer.render(scene,camera)
-}
-
-// Use the same lights and mesh for a close-up, including stories opened from the book.
-export function portrait(i){
- const model=boxes[i].box.clone()
- if(boxes[i].pair){
-  // Keep the book portrait centered regardless of the instant it was opened.
-  model.children[0].position.set(i===2?-45:-32,5,0)
-  model.children[1].position.set(33,-8,0)
- }
- const opaque=new Map()
- model.traverse(child=>{
-  if(!child.isMesh)return
-  const original=child.material
-  if(!opaque.has(original)){
-   const copy=original.clone()
-   copy.opacity=1;copy.transparent=false
-   opaque.set(original,copy)
+  }else{
+   button.style.width=70*s+'px'
+   if(ornaments[i]?.height)button.style.height=Math.max(44,ornaments[i].height*s*scale)+'px'
   }
-  child.material=opaque.get(original)
  })
- model.position.set(0,0,0)
- model.scale.setScalar(1)
- model.rotation.set(...(ornaments[i]?.portrait??[.4,-.56,0]))
- const frame=ornaments[i]?.frame??(boxes[i].pair?67:38)
- const lens = new T.OrthographicCamera(-frame,frame,frame,-frame,1,300)
- lens.position.z = 150
- const preview = document.createElement('canvas')
- if(boxes[i].pair){
-  preview.style.width=i===2?'188px':'150px'
-  preview.style.margin='-24px 0'
- }
- preview.width = preview.height = 192
- const size = 192/renderer.getPixelRatio()
- tree.visible = false
- scene.add(model)
- renderer.setViewport(0,0,size,size)
- renderer.render(scene,lens)
- preview.getContext('2d').drawImage(renderer.domElement,0,renderer.domElement.height-192,192,192,0,0,192,192)
- scene.remove(model)
- for(const material of opaque.values())material.dispose()
- tree.visible = true
- renderer.setViewport(0,0,innerWidth,innerHeight)
  renderer.render(scene,camera)
- return preview
 }

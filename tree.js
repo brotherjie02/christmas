@@ -1,22 +1,65 @@
-import {terminalNote} from './terminalNote.js?v=2'
+import {terminalNote} from './terminalNote.js?v=5'
 import {shed,spinAt,drawLoose} from './branchSnow.js'
 import {wind,bend,time,onWeather,cameraMoving} from './wind.js'
-import {view,landscape,walk,focusTree,destination,setTreeMask,drawFoliage} from './clearing.js?v=7'
+import {view,landscape,walk,focusTree,destination,setTreeMask,drawFoliage,drawActors} from './clearing.js?v=20'
 let exploring=true,traveling=false
-import {portrait,drawPresents,resizePresents} from './presents.js?v=5'
+import {drawPresents,resizePresents} from './presents.js?v=11'
 import {projectTree,projectPoint} from './projection.js'
 import {Vector3,Matrix4} from './vendor/three.module.js'
 const stories=[
  {file:'apple.txt',title:'apple.txt',lang:'zh-Hans', dates:['2026-03-08','2026-04-20'],
   photos:['Backstage selfie under warm stage lights','Outdoor band performance by the fountains','Band performing on stage in front of a crowd'],
   message:'苹果那必须是椎名林檎啦 明年还要一起排更多东京事变的歌'},
- {file:'tami.txt',title:'Pocket Snow',message:'Nell put a snowball in the freezer for her brother, who would be home in June. On the hottest day of the year he found it, split it carefully in two, and started a war.'},
- {file:'switch.txt',title:'The Spare Chair',message:'Dad always set a place for a stranger. This year the stranger was a woman with a suitcase and his same crooked smile. “You still burn the potatoes,” his sister said, reaching for a second helping.'},
- {file:'light.txt',title:'A Small Light',message:'Every night the lighthouse keeper lit a match in the kitchen window. The great beam was for the ships. The little flame was for a moth who had been coming to supper since October.'},
- {file:'scarf.txt',title:'The Blue Scarf',message:'By Christmas Eve the scarf was twelve feet long. Grandma said she’d lost count. Then she tucked one end around me, wrapped the other around herself, and we walked slowly to the bakery.'},
- {file:'night_shift.txt',title:'Night Shift',message:'At midnight the hospital lift opened on every floor. Nobody got out. Inside stood a tiny fir in a bucket, shedding needles and carrying a fresh paper wish from each ward.'},
- {file:'postman.txt',title:'The Postman',message:'The letter was addressed to “Whoever lives here now.” Inside was a map of the garden, with a cross beneath the apple tree. In spring, exactly there, a hundred yellow tulips opened.'},
- {file:'encore.txt',title:'Encore',message:'When the choir finished, a single voice kept singing from the back pew. The conductor waited, turned a page, and raised her hands. This time the whole town knew the words.'}
+ {file:'tami.txt',title:'tami.txt',lang:'zh-Hans',dates:['2026-05-12'],
+  photos:['Two directors showing the fronts of their crew shirts','Backs of the crew shirts with Tami and the boulder'],
+  message:'The first couple director! 阿嘎铺虽然很折磨哦 但是能和bb一起度过真的好棒'},
+ {file:'switch.txt',title:'2nd Anniversary',showTitle:true,lang:'zh-Hans',dates:['2026-04-22'],
+  message:'还想和鲍勃过一年又一年的Anniversary！幸福～',
+  thumbnails:true,focusY:[37,31,27,42,15,44,22,39],
+  photos:['Holding up a Nintendo Switch 2 box','Posing with a gold balloon and a plush toy',
+   'Raising the balloon overhead','A candlelit anniversary dessert','Dinner with a view',
+   'Together with the balloon and plush toy','Sharing a meal','Anniversary counter showing 730 days']},
+ {file:'hawaii.txt',title:'Hawaii trip',lang:'zh-Hans',dates:['2026-03-17','2026-03-22'],dateRange:true,
+  message:'Nene crossing！虽然没看到火山喷发有点遗憾，但留点遗憾下次再来咯～',
+  thumbnails:true,focusY:[54,83,56,44,47,40,55,44],
+  photos:['Orange cat on a railing in the mist','Selfie at a misty overlook','Bird crossing a parking lot',
+   'Snorkelers near a rocky shore','Small gecko on green leaves','Airplane selfie with headphones',
+   'A kiss on the cheek','Riding a white horse in the mist']},
+ {file:'live.txt',title:'Live!',showTitle:true,lang:'zh-Hans',
+  message:'厚脸皮人又和豹总看上好多演出啦，live is always better with bb',
+  thumbnails:true,focusY:[44,46,65,50,53,60,46,52,45,49,53,46,37,67,52,45],
+  photos:['Crowd under bright stage lights','Spotlight over the arena runway','Performers taking a bow together',
+   'Friends pointing at a show poster','Band on a concert hall stage','Guitarist under red lights',
+   'Blue-lit selfie with friends','Floodlit baseball stadium','Selfie in the audience',
+   'Band under pink spotlights','Blue stage with illustrated banners','Together in the theater seats',
+   'Peace signs in the stands','Musicians in front of a blue curtain','Guitar solo under a spotlight',
+   'Selfie in the red theater seats']},
+ {file:'cook.txt',title:'Let Her Cook!',showTitle:true,lang:'zh-Hans',
+  message:'什么？你说在家里也可以吃到五星皖人大厨的佳肴？哪有这种好事\n真给我遇上了😭',
+  thumbnails:true,focusY:[56,52,45,47,50,20,23,60,53,22,18,28,48,50,50],
+  photos:['Dumpling soup topped with egg ribbons','Green bean noodles, sliced beef and vegetable pancakes',
+   'Chicken rice with a boiled egg','Seared salmon with citrus zest and sesame','Crispy golden patty with herbs',
+   'Smiling over eggs and greens with chopsticks in hand','Dinner for two with a shared plate of tofu',
+   'Pepper stir-fry and grilled zucchini','Meat and shiitake mushrooms on the tabletop grill',
+   'Spoon in hand with rice and steamed egg','Smiling over noodles and lamb chops','Two bowls with tomatoes and eggs',
+   'Steamed egg with crab sticks beside a handwritten menu','Golden tofu with scallions','Eggplant with minced meat']},
+ {file:'disney.txt',title:'Disney',showTitle:true,lang:'zh-Hans',
+  message:'公主回归！通通闪开！（还想跟你去Disney玩！）',
+  thumbnails:true,focusY:[60,12,82,38,10,40,36,45,44,25,49],
+  photos:['Instant print of us wearing souvenir hats','Grinning with a pirate hook',
+   'Selfie at the 70th anniversary display','Mickey Ferris wheel and roller coaster across the water',
+   'Wearing an upside-down Jack Skellington plush','Pretending to steer the ride together',
+   'Matching expressions with an Anger plush','Selfie under red and green lights',
+   'Ready for the log ride','Radiator Springs Racers ride photo','Nighttime selfie by the blue and gold lights']},
+ {file:'heart.txt',title:'❤️',showTitle:true,lang:'zh-Hans',
+  message:'一些很可爱的事物和瞬间！',
+  thumbnails:true,focusY:[51,38,26,57,52,54,35,53,50,46,55,37,40,46,46,43,24],
+  photos:['Balancing a yellow plush on her head','Snuggled up with the yellow plush',
+   'Flexing an arm','Two tiny character rings side by side','Folded paper cat',
+   'Roast meat and rice','Yellow fish swimming near the surface','Smiling together with fishing rods',
+   'Two game avatars through a fisheye lens','A Lensbaby camera lens','Sketch of a mirror selfie',
+   'A curious look through a circular frame','Holding up two plush fish','A fisheye close-up of two faces',
+   'Fisheye portrait with a sailor collar','A fluffy grey dog getting a cuddle','Smiling with a Combee plush']}
 ]
 const main=document.querySelector('main'),canvas=main.firstChild,c=canvas.getContext('2d'),modal=document.querySelector('dialog'),article=document.querySelector('article'),book=document.querySelector('#book')
 let read=new Set()
@@ -34,7 +77,7 @@ modal.onclick=e=>{if(e.target===modal&&activeNote)modal.close()}
 book.onclick=()=>{
  resetNote()
  brake()
- article.innerHTML='<h1>Tree Tales</h1>'
+ article.innerHTML='<h1>All stories</h1>'
  stories.forEach(({title},i)=>{
  const b=document.createElement('button')
  b.textContent=(read.has(i)?'✓ ':'✧ ')+title
@@ -43,17 +86,24 @@ book.onclick=()=>{
  })
  modal.showModal()
 }
-function openStory(i,anchor){
+function openStory(i){
  brake()
  read.add(i);count()
  try{localStorage.treeTales=JSON.stringify([...read])}catch{}
- activeNote=terminalNote(modal,article,anchor,()=>portrait(i),stories[i],book.onclick)
+ const anchor=gifts[i]
+ // A book selection may be on the far side. Bring the actual hook forward.
+ if(anchor.hidden){
+  const {x,z}=hooks[i].point
+  angle=-Math.atan2(x,z)
+  draw()
+ }
+ activeNote=terminalNote(modal,article,anchor,stories[i],book.onclick)
 }
 const gifts=stories.map(({title},i)=>{
  const b=document.createElement('button')
- b.className='gift';b.ariaLabel=(['Red apple — ','Tami and the boulder — ','Watch and Nintendo Switch — '][i]??'')+title
+ b.className='gift';b.ariaLabel=(['Red apple — ','Tami and the boulder — ','Watch and Nintendo Switch — ','Sea turtle — ','Fender guitar — ','Frying pan — ','Mickey Mouse head — ','Red heart — '][i]??'')+title
  b.onpointerenter=b.onpointerleave=()=>{if(!start&&!traveling&&!speed)drawPresents(angle,hooks,gifts,w,h,s,view.x,view.y-360*s)}
- b.onclick=()=>{if(!moved)openStory(i,b)}
+ b.onclick=()=>{if(!moved)openStory(i)}
  main.append(b);return b
 })
 let w,h,s,angle=0,start,moved=false
@@ -185,7 +235,7 @@ function drawSprays(colors,rows,cx,origin,dt){
   for(const hook of tile.hooks){hook.dx=dx+3;hook.dy=dy-4}
   c.drawImage(atlas,tile.u*ratio,tile.v*ratio,tileW*ratio,tileH*ratio,
    tile.left-2+dx,tile.top-12+dy,tileW,tileH)
-  if(rows)for(const [r,edge] of tile.edges){
+  for(const [r,edge] of tile.edges){
    const row=Math.floor((r*8+dy)/10)
    const span=rows.get(row)??[0,0]
    span[0]=Math.min(span[0],edge[0]+dx)
@@ -234,6 +284,8 @@ function resize(){
  landscape(w,h,baseScale,d,draw)
  draw()
 }
+const branchRows=new Map()
+let starX=0
 function draw(dt=0){
  s=view.scale
  const cx=view.x
@@ -243,19 +295,27 @@ function draw(dt=0){
    drawPresents(angle,hooks,gifts,w,h,s,cx,origin,true)
    drawLoose(c,dt,cx,view.y,s/.58)
    setTreeMask([],[],0)
+   drawActors()
    needles.length=0
    return
   }
- const starX=bend(380,wind(0,-740*.58,.26))
+ starX=bend(380,wind(0,-740*.58,.26))
  c.save();c.translate(cx,origin);c.scale(s,s)
+ if(exploring){
+  const halo=c.createRadialGradient(0,-70,35,0,-70,395)
+  halo.addColorStop(0,'#ffcf3c24')
+  halo.addColorStop(1,'#ffcf3c00')
+  c.fillStyle=halo
+  c.fillRect(-395,-465,790,790)
+ }
  seed=42
  c.font='bold 12px monospace'
  c.fillStyle='#587747'
  for(let i=0;i<240;i++)c.fillText('|',rand()*29-15,241+rand()*127)
  const colors=['#122507','#2c450b','#5d770b','#a5b820','#ffda42','#fff69e']
  // Keep the projected branch edges so gaps between letters don't reveal the cat.
- const rows=exploring?new Map():null
- drawSprays(colors,rows,cx,origin,dt)
+ branchRows.clear()
+ drawSprays(colors,branchRows,cx,origin,dt)
  c.translate(starX,-380)
  const star=i=>[Math.sin(i*Math.PI/5)*(i%2?19:45),-Math.cos(i*Math.PI/5)*(i%2?19:45)]
  c.shadowColor='#ffc635';c.shadowBlur=22
@@ -266,18 +326,31 @@ function draw(dt=0){
  drawLoose(c,dt,cx,origin+360*s,s/.58)
  if(dt||needles.length)drawNeedles(dt,cx,origin)
  drawPresents(angle,hooks,gifts,w,h,s,cx,origin)
- if(rows)setTreeMask(rows,gifts,starX)
+ if(exploring)setTreeMask(branchRows,gifts,starX)
+ drawActors()
 }
 // Track recent drag speed, then integrate angular drag independently of refresh rate.
 function brake(){
  speed=0
  if(!traveling)cameraMoving(false)
 }
+// Test the same projected branch spans used to hide the cat behind the tree.
+function onTree(px,py){
+ const x=(px-view.x)/s,y=(py-view.y)/s+360
+ if(Math.hypot(x-starX,y+380)<=50)return true
+ if(Math.abs(x)<=24&&y>=235&&y<=375)return true
+ const row=Math.floor(y/10)
+ for(let i=row-1;i<=row+1;i++){
+  const span=branchRows.get(i)
+  if(span&&x>=span[0]-8&&x<=span[1]+8)return true
+ }
+ return false
+}
 main.onpointerdown=e=>{
  if(traveling||!e.isPrimary||e.button!==0)return
  if(exploring)return destination(e)
  brake()
- start={id:e.pointerId,x:e.clientX,y:e.clientY,angle,lastX:e.clientX,lastTime:e.timeStamp}
+ start={outside:!e.target.closest(".gift")&&!onTree(e.clientX,e.clientY),id:e.pointerId,x:e.clientX,y:e.clientY,angle,lastX:e.clientX,lastTime:e.timeStamp}
  moved=false
  e.target.setPointerCapture(e.pointerId)
 }
@@ -298,6 +371,9 @@ main.onpointermove=e=>{
 }
 function release(e){
  if(!start||e.pointerId!==start.id)return
+ if(e.type==='pointerup'&&!moved&&start.outside&&!onTree(e.clientX,e.clientY)){
+  return switchView(true)
+ }
  const pause=Math.max(0,e.timeStamp-start.lastTime-28)
  speed*=Math.exp(-pause/42)
  if(!moved||reduced.matches||e.type==='pointercancel'||Math.abs(speed)<.08)brake()
@@ -323,11 +399,9 @@ function advanceRotation(dt){
  speed*=decay
  if(Math.abs(speed)<.055)brake()
 }
-const footer=document.querySelector('footer'),hint=footer.innerHTML
 function controls(outside){
  exploring=outside
  document.body.classList.toggle('outside',outside)
- footer.innerHTML=outside?'<span class="desktop">WASD / Arrows · </span>Follow the trail · Tap cat to spin':hint
 }
 function switchView(outside){
  if(traveling)return
@@ -336,16 +410,13 @@ function switchView(outside){
  cameraMoving(true)
  start=null;moved=false
  controls(true)
- footer.hidden=true
  focusTree(!outside,()=>{
   traveling=false
   cameraMoving(false)
   controls(outside)
-  footer.hidden=false
   draw()
  })
 }
-document.querySelector('#back').onclick=()=>switchView(true)
 window.onresize=resize
 controls(true)
 resize()

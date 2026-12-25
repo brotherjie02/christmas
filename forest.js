@@ -1,27 +1,42 @@
+import {tankU,tankV} from './aquarium.js?v=2'
 import {shed,spinAt} from './branchSnow.js'
 import {drawTracks} from './tracks.js'
 import {wind,time} from './wind.js'
 
 // Axes run along the trail and across it. Signed distances are negative inside.
 export const slope=.64
+// The climbing face follows the west border, parallel to the v axis.
+export const wallU=-539,wallV=-271,wallHalf=75
+export const wallX=wallU+wallV,wallY=(wallV-wallU)*slope
 export const start=-1260
-const halfWidth=137
+const halfWidth=137,halfU=575,halfV=655
+const walkU=halfU-30,walkV=halfV-30
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
 function box(u,v,a,b,r){
  const x=Math.abs(u)-a+r,y=Math.abs(v)-b+r
  return Math.hypot(Math.max(0,x),Math.max(0,y))+Math.min(0,Math.max(x,y))-r
 }
+// Extend the far side of the clearing into a short trail and a round glade.
+const gladeU=840,trailV=100
+export const altarX=gladeU+trailV,altarY=(trailV-gladeU)*slope
 function distance(u,v){
- return Math.min(box(u,v,440,510,115),box(u+840,v,556,halfWidth,119))
+ if(u>350){
+  return Math.min(box(u,v,halfU,halfV,115),box(u-675,v-trailV,185,110,70),
+   Math.hypot(u-gladeU,v-trailV)-166)
+ }
+ return Math.min(box(u,v,halfU,halfV,115),box(u+840,v,556,halfWidth,119))
 }
-export function constrain(x,y){
+export function constrain(x,y,radius=0){
  let u=(x-y/slope)/2,v=(x+y/slope)/2
- if(u< -410 && (Math.abs(v)<halfWidth+34 || -410-u>Math.abs(v)-halfWidth)){
+ if(u< -walkU && (Math.abs(v)<halfWidth+34 || -walkU-u>Math.abs(v)-halfWidth)){
   u=Math.max(start-95,u)
   v=clamp(v,-halfWidth+31,halfWidth-31)
+ }else if(u>walkU&&Math.abs(v-trailV)<110+Math.min(65,u-walkU)){
+  u=Math.min(gladeU+140,u)
+  v=clamp(v,trailV-140,trailV+140)
  }else{
-  u=clamp(u,-410,410)
-  v=clamp(v,-480,480)
+  u=clamp(u,-walkU,walkU)
+  v=clamp(v,-walkV,walkV)
  }
  // Project onto the rounded corners.
  const d=distance(u,v)+26
@@ -30,15 +45,38 @@ export function constrain(x,y){
   const len=Math.hypot(a,b)||1
   u-=d*a/len;v-=d*b/len
  }
+ // Keep feet and the rolling snowball clear of the stone plinth.
+ const du=u-gladeU,dv=v-trailV
+ const reach=(80+radius)/Math.SQRT2
+ const length=Math.hypot(du,dv)
+ if(length<reach){
+  u=gladeU+(length?du/length:-1)*reach
+  v=trailV+(length?dv/length:0)*reach
+ }
+ // Resolve the nearest edge of the aquarium footprint in trail coordinates.
+ const clearance=(radius||34)/Math.SQRT2
+ const tu=u-tankU,tv=v-tankV
+ const overlapU=112+clearance-Math.abs(tu),overlapV=38+clearance-Math.abs(tv)
+ if(overlapU>0&&overlapV>0){
+  if(overlapU<overlapV)u+=Math.sign(tu||1)*overlapU
+  else v=tankV-38-clearance // The outer pane backs onto the forest.
+ }
+ // The wall backs onto the trees. Slide along the face or past either end.
+ const inset=wallU+17+clearance-u
+ const end=wallHalf+clearance-Math.abs(v-wallV)
+ if(inset>0&&end>0){
+  if(end<inset)v+=Math.sign(v-wallV||1)*end
+  else u+=inset
+ }
  return [u+v,(v-u)*slope]
 }
 
 let seed=471
 const random=()=> (seed=seed*16807%2147483647)/2147483647
 const floor=document.createElement('canvas')
-floor.width=2820;floor.height=1940
+floor.width=3100;floor.height=2110
 const ground=floor.getContext('2d')
-ground.translate(1720,720)
+ground.translate(1720,890)
 ground.textAlign='center'
 ground.font='bold 10px monospace'
 const grasses=[],lamps=[],pines=[]
@@ -47,8 +85,8 @@ function glow(c,x,y,r,color){
  g.addColorStop(0,color);g.addColorStop(1,'transparent')
  c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)
 }
-for(let u=-1400;u<=450;u+=5){
- for(let v=-515;v<=515;v+=5){
+for(let u=-1400;u<=gladeU+180;u+=5){
+ for(let v=-halfV-5;v<=halfV+5;v+=5){
   const d=distance(u,v)
   if(d>8)continue
   const x=u+v,y=(v-u)*slope
@@ -63,23 +101,26 @@ for(let u=-1400;u<=450;u+=5){
 }
 ground.globalAlpha=1
 glow(ground,0,0,300,'#bd880933')
-for(let u=-1210;u< -390;u+=255){
+for(let u=-1210;u< -halfU;u+=255){
  for(const side of [-1,1]){
   const v=110*side,x=u+v,y=(v-u)*slope
   glow(ground,x,y,120,'#ffad1742')
   lamps.push([x,y])
  }
 }
-for(let u=-1120;u< -330;u+=230){
- ground.save();ground.translate(u,-u*slope);ground.rotate(-Math.atan(slope))
- ground.fillStyle='#ffdd76';ground.font='bold 16px monospace';ground.fillText('>>',0,0)
- ground.restore()
+for(const u of [552,688]){
+ for(const v of [trailV-88,trailV+88]){
+  const x=u+v,y=(v-u)*slope
+  glow(ground,x,y,104,'#63ffda45')
+  lamps.push([x,y])
+ }
 }
-
+glow(ground,tankU+tankV,(tankV-tankU)*slope,225,'#19caff48')
+glow(ground,altarX,altarY,220,'#38eaba55')
 // A world-space grid of loose snow. Each cell holds one small glyph and
 // refills independently after the ball passes. Keep this separate from the arrows and lantern light.
 const snow=document.createElement('canvas')
-const cols=360,rows=370,cw=7,ch=5
+const cols=400,rows=405,cw=7,ch=5
 snow.width=cols*cw;snow.height=rows*ch
 const powder=snow.getContext('2d')
 const packed=new Uint8Array(cols*rows)
@@ -87,7 +128,7 @@ const stagger=j=>(j%2)*3
 powder.font='bold 8px monospace'
 powder.textAlign='center'
 function paintFlake(i,j,opacity){
- const x=i*cw+stagger(j)-1500,y=j*ch-680
+ const x=i*cw+stagger(j)-1500,y=j*ch-855
  const u=(x-y/slope)/2,v=(x+y/slope)/2
  const edge=distance(u,v)
  if(edge>8)return false
@@ -134,13 +175,13 @@ export function collectSnow(x,y,bx,by,r){
  const width=r*.65,now=performance.now()
  const left=Math.max(0,Math.floor((1497+Math.min(x,bx)-width)/cw))
  const right=Math.min(cols-1,Math.ceil((1500+Math.max(x,bx)+width)/cw))
- const top=Math.max(0,Math.floor((680+Math.min(y,by)-width*slope)/ch))
- const bottom=Math.min(rows-1,Math.ceil((680+Math.max(y,by)+width*slope)/ch))
+ const top=Math.max(0,Math.floor((855+Math.min(y,by)-width*slope)/ch))
+ const bottom=Math.min(rows-1,Math.ceil((855+Math.max(y,by)+width*slope)/ch))
  let lifted=0
  for(let j=top;j<=bottom;j++)for(let i=left;i<=right;i++){
   const index=j*cols+i
   if(!packed[index]&&!cleared.has(index))continue
-  const px=i*cw+stagger(j)-1500-x,py=(j*ch-680-y)/slope
+  const px=i*cw+stagger(j)-1500-x,py=(j*ch-855-y)/slope
   const t=clamp((px*dx+py*dy)/len2,0,1)
   const reach=width*(.89+.11*Math.sin(i*71+j*33))
   if((px-t*dx)**2+(py-t*dy)**2>reach*reach)continue
@@ -253,10 +294,10 @@ for(const {x,y,d,size} of pines){
 export function forest(c,w,h,ox,oy,z,dt){
  c.fillStyle='#030806';c.fillRect(0,0,w,h)
  c.save();c.translate(ox,oy);c.scale(z,z)
- c.drawImage(floor,-1720,-720)
+ c.drawImage(floor,-1720,-890)
  const now=performance.now()
  refillSnow(now)
- c.drawImage(snow,-1503.5,-682.5)
+ c.drawImage(snow,-1503.5,-857.5)
  drawTracks(c,now)
  c.textAlign='center'
  c.font='bold 14px monospace'
