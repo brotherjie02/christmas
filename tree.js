@@ -1,9 +1,9 @@
 import {terminalNote} from './terminalNote.js?v=6'
 import {shed,spinAt,drawLoose} from './branchSnow.js'
 import {wind,bend,time,onWeather,cameraMoving} from './wind.js'
-import {view,landscape,walk,focusTree,destination,setTreeMask,drawFoliage,drawActors} from './clearing.js?v=21'
+import {view,landscape,walk,focusTree,destination,treeOpacity,setTreeMask,drawFoliage,drawActors} from './clearing.js?v=22'
 let exploring=true,traveling=false
-import {drawPresents,resizePresents} from './presents.js?v=11'
+import {drawPresents,resizePresents} from './presents.js?v=12'
 import {projectTree,projectPoint} from './projection.js'
 import {Vector3,Matrix4} from './vendor/three.module.js'
 const stories=[
@@ -213,16 +213,17 @@ function cacheSprays(colors){
  cachedMask=exploring
  cacheAngle=angle
 }
-function drawSprays(colors,rows,cx,origin,dt){
+function drawSprays(c,colors,rows,dt){
  if(cacheAngle!==angle||(exploring&&!cachedMask))cacheSprays(colors)
  const spin=spinAt(0,0)
+ const worldScale=.58*s/view.scale
  for(const branch of branches){
   if(!branch.cap)continue
   const {x,y}=branch.cap
   const force=wind(x*.58,(y-360)*.58,.26)
   const expired=branch.refill>0&&branch.refill<=time
   if(expired)branch.refill=0
-  if(expired||shed(branch,x*.58,(y-360)*.58,0,force,spin,dt,1.35)){
+  if(expired||shed(branch,x*worldScale,(y-360)*worldScale,0,force,spin,dt,1.35)){
    for(const tile of branch.tiles)paintTile(tile)
   }
  }
@@ -285,23 +286,98 @@ function resize(){
  landscape(w,h,baseScale,d,draw)
  draw()
 }
+// A pair of stacks flanks the trunk. Cache the paper, ribbon and bow details.
+const parcels=document.createElement('canvas')
+parcels.width=840;parcels.height=336
+{
+ const g=parcels.getContext('2d')
+ g.setTransform(2,0,0,2,420,198)
+ const red=['#b82f36','#801c32','#f65a4b','#ffda86']
+ const ivory=['#f4d59c','#b68455','#fff2c4','#b22230']
+ const pine=['#167461','#0b433d','#3da68a','#ffcc67']
+ function wrap(x,y,width,height,paper){
+  g.save();g.translate(x,y)
+  g.fillStyle='#02080cd0';g.beginPath();g.ellipse(0,0,width*.72,width*.23,0,0,7);g.fill()
+  const [face,shade,lid,ribbon]=paper
+  const half=width/2,depth=width*.21
+  // Two paper faces meeting at the forward corner.
+  for(const side of [-1,1]){
+   g.save()
+   g.transform(side,-depth/half,0,1,0,depth)
+   g.fillStyle=side===1?shade:face
+   g.fillRect(0,-height,half,height)
+   g.fillStyle='#fff5bd88';g.font='bold 8px monospace'
+   for(let i=4;i<half-3;i+=9)for(let j=6;j<height-4;j+=10)
+    g.fillText(paper===ivory?'/':'+',i,-j)
+   g.fillStyle='#160c2259';g.fillRect(0,6-height,half,3)
+   g.fillStyle=ribbon;g.fillRect(half*.39,-height,half*.23,height)
+   g.restore()
+  }
+  g.translate(0,-height)
+  g.save();g.transform(half,depth,-half,depth,0,-depth)
+  g.fillStyle=lid;g.fillRect(0,0,1,1)
+  g.fillStyle=ribbon;g.fillRect(.39,0,.23,1);g.fillRect(0,.39,1,.23)
+  g.restore()
+  g.lineWidth=3;g.strokeStyle=ribbon
+  for(const side of [-1,1]){
+   g.beginPath();g.moveTo(0,0)
+   g.bezierCurveTo(side*half*.8,-height*.6,side*half*.86,3,0,0)
+   g.lineTo(side*half*.32,7);g.stroke()
+  }
+  g.fillStyle=ribbon;g.fillRect(-3,-4,6,6)
+  g.restore()
+ }
+ wrap(-104,-4,86,54,red)
+ wrap(-44,14,55,34,pine)
+ wrap(-149,23,58,42,ivory)
+ wrap(-90,38,62,29,red)
+ wrap(99,-4,74,55,ivory)
+ wrap(143,18,59,31,pine)
+ wrap(57,26,78,53,red)
+ wrap(111,42,49,26,ivory)
+}
+const canopy=document.createElement('canvas')
+
 const branchRows=new Map()
 let starX=0
 function draw(dt=0){
- s=view.scale
+ s=view.treeScale
  const cx=view.x
  const origin=view.y-360*s
  drawFoliage(c,dt)
-  if(cx< -320*s||cx>w+320*s||view.y<0||origin-450*s>h){
+  if(cx< -320*s||cx>w+320*s||view.y< -69*s||origin-450*s>h){
    drawPresents(angle,hooks,gifts,w,h,s,cx,origin,true)
-   drawLoose(c,dt,cx,view.y,s/.58)
+   drawLoose(c,dt,cx,view.y,view.scale/.58)
    setTreeMask([],[],0)
    drawActors()
    needles.length=0
    return
   }
  starX=bend(380,wind(0,-740*.58,.26))
+ // Composite the overlapping needle tiles once so dense branches fade evenly.
+ const opacity=exploring?treeOpacity(branchRows,starX):1
  c.save();c.translate(cx,origin);c.scale(s,s)
+ if(opacity<1){
+  if(canopy.width!==800*ratio){
+   canopy.width=800*ratio;canopy.height=920*ratio
+  }
+  const g=canopy.getContext('2d')
+  g.setTransform(1,0,0,1,0,0)
+  g.clearRect(0,0,canopy.width,canopy.height)
+  g.setTransform(ratio,0,0,ratio,400*ratio,480*ratio)
+  paintTree(g,dt)
+  c.globalAlpha=opacity
+  c.drawImage(canopy,-400,-480,800,920)
+ }else paintTree(c,dt)
+ c.restore()
+ drawLoose(c,dt,cx,view.y,view.scale/.58)
+ if(dt||needles.length)drawNeedles(dt,cx,origin)
+ drawPresents(angle,hooks,gifts,w,h,s,cx,origin,false,opacity)
+ if(exploring)setTreeMask(branchRows,gifts,starX)
+ drawActors()
+}
+function paintTree(c,dt){
+ c.save()
  if(exploring){
   const halo=c.createRadialGradient(0,-70,35,0,-70,395)
   halo.addColorStop(0,'#ffcf3c24')
@@ -316,7 +392,8 @@ function draw(dt=0){
  const colors=['#122507','#2c450b','#5d770b','#a5b820','#ffda42','#fff69e']
  // Keep the projected branch edges so gaps between letters don't reveal the cat.
  branchRows.clear()
- drawSprays(colors,branchRows,cx,origin,dt)
+ drawSprays(c,colors,branchRows,dt)
+ c.drawImage(parcels,-210,261,420,168)
  c.translate(starX,-380)
  const star=i=>[Math.sin(i*Math.PI/5)*(i%2?19:45),-Math.cos(i*Math.PI/5)*(i%2?19:45)]
  c.shadowColor='#ffc635';c.shadowBlur=22
@@ -324,11 +401,6 @@ function draw(dt=0){
  c.beginPath();c.moveTo(0,0);c.lineTo(...star(i));c.lineTo(...star(i+1));c.fillStyle=['#fff799','#ffc438','#ffdf51','#bc7011'][i%4];c.fill()
  }
  c.restore()
- drawLoose(c,dt,cx,origin+360*s,s/.58)
- if(dt||needles.length)drawNeedles(dt,cx,origin)
- drawPresents(angle,hooks,gifts,w,h,s,cx,origin)
- if(exploring)setTreeMask(branchRows,gifts,starX)
- drawActors()
 }
 // Track recent drag speed, then integrate angular drag independently of refresh rate.
 function brake(){

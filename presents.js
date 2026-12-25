@@ -161,7 +161,7 @@ function alignCords({box,cords}){
   outline.scale.set(1.9,cord.scale.y,1.9)
  }
 }
-export function drawPresents(angle,hooks,buttons,w,h,s,cx,cy,offscreen=false){
+export function drawPresents(angle,hooks,buttons,w,h,s,cx,cy,offscreen=false,opacity=1){
  const elapsed=time-lastTime
  const dt=Math.min(.09,elapsed)
  if(elapsed>0){
@@ -172,6 +172,7 @@ export function drawPresents(angle,hooks,buttons,w,h,s,cx,cy,offscreen=false){
  }
  renderer.domElement.hidden=offscreen
  if(offscreen)return
+ renderer.domElement.style.opacity=String(opacity)
  frameTree(camera,w,h,s,cx,cy)
 
  boxes.forEach((item,i)=>{

@@ -58,6 +58,8 @@ function camera(){
   z+=(scene.zoom-z)*scene.amount
   view.scale=s=z*.58
  }
+ // Enlarge only the lobby tree, easing into the existing album framing.
+ view.treeScale=view.scale*(1+.12*(1-focus))
  snowView(view.x,view.y,z)
 }
 // Vocal excerpt from https://github.com/ahmetuman/oiia-cat
@@ -68,7 +70,7 @@ const unit=()=>Math.max(3.5,Math.min(scene?26:10,z*6.5))
 let treeMask=new Path2D()
 export function setTreeMask(rows,gifts,starX){
  const mask=new Path2D()
- const top=view.y-360*s
+ const s=view.treeScale,top=view.y-360*s
  for(const [row,[left,right]] of rows){
   mask.rect(view.x+left*s,top+(row*10-10)*s,(right-left)*s,21*s)
  }
@@ -80,6 +82,20 @@ export function setTreeMask(rows,gifts,starX){
   mask.rect(cx-30*s,cy-34*s,60*s,66*s)
  }
  treeMask=mask
+}
+// Measure how closely the moving branch silhouette overlaps the cat.
+export function treeOpacity(rows,starX){
+ if(y>=0||scene)return 1
+ const scale=view.treeScale
+ const dx=x*z/scale,dy=(y*z-unit()*7)/scale+360
+ const radius=unit()*8/scale
+ let distance=Math.min(Math.hypot(dx-starX,dy+380)-42,
+  Math.hypot(Math.max(0,Math.abs(dx)-18),Math.max(0,250-dy)))
+ for(const [row,[lo,hi]] of rows){
+  distance=Math.min(distance,Math.hypot(Math.max(0,lo-dx,dx-hi),row*10-dy))
+ }
+ const overlap=Math.max(0,Math.min(1,1-distance/radius))
+ return 1-.43*overlap*Math.min(1,-y/24)
 }
 function overTree(e){
  return ink.isPointInPath(treeMask,e.clientX*layer.width/w,e.clientY*layer.height/h)
@@ -174,6 +190,7 @@ function drawCat(){
  if(y<0&&Math.abs(x)<300){
   ink.save()
   ink.globalCompositeOperation='destination-out'
+  ink.globalAlpha=.18
   ink.fillStyle='#000'
   ink.fill(treeMask)
   ink.restore()
